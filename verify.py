@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Exact zero-float pure-stdlib verifier for the standalone preprint:
 "Constant-Gap Charge-Preserving Fibonacci Anyon k-Designs in Quadratic
-Sequential Length Without Projective-Density Imports and All-Cut
-Tensor-Network Obstructions".
+Sequential Length Without Projective-Density Imports: Unconditional Prefix-MPS
+and Conditional Routed-Cut Tensor-Network Obstructions".
 
 All algebraic, matrix, Gram, Stirling, LDL^T, separator, and counterexample
 checks run in 100% exact integer / Fraction / number-field arithmetic with
@@ -591,6 +591,14 @@ def _fib_list(n_max):
     return tuple(f)
 
 
+def _m0_of_k(k_val, fibs):
+    thresh = 4096 * k_val * k_val
+    for m in range(6, len(fibs)):
+        if fibs[m - 1] >= thresh:
+            return m
+    raise RuntimeError("fib table too short")
+
+
 def _n_fus(a, b, c):
     if a == 0:
         return 1 if b == c else 0
@@ -632,6 +640,17 @@ def _fib_paths(n_strands, total_charge):
     return tuple(paths)
 
 
+def _local_pair_charge(p, j_gen):
+    if j_gen == 1:
+        return p[1]
+    a, x, d = p[j_gen - 2], p[j_gen - 1], p[j_gen]
+    if a == 0 and d == 0:
+        return 0
+    if a == 1 and d == 1:
+        return x
+    return 1
+
+
 def _fib_local_f_matrix_zu(paths, j_gen):
     idx_map = {p: idx for idx, p in enumerate(paths)}
     dim = len(paths)
@@ -645,8 +664,11 @@ def _fib_local_f_matrix_zu(paths, j_gen):
         x = p[j_gen - 1]
         d = p[j_gen]
         if a == 1 and d == 1:
-            i0 = idx_map[p[: j_gen - 1] + (0,) + p[j_gen:]]
-            i1 = idx_map[p[: j_gen - 1] + (1,) + p[j_gen:]]
+            k0 = p[: j_gen - 1] + (0,) + p[j_gen:]
+            k1 = p[: j_gen - 1] + (1,) + p[j_gen:]
+            check(k0 in idx_map and k1 in idx_map, "local F-move neighbor paths present in idx_map")
+            i0 = idx_map[k0]
+            i1 = idx_map[k1]
             if x == 0:
                 mat[i][i0] = _ZU_T
                 mat[i][i1] = _ZU_U
@@ -962,7 +984,17 @@ def run_check_2_cassini_and_b4_gap():
     check(ev30 == _C8_ONE, "Psi_30 eigenvalue == 1 under every B_4 generator")
     ev6 = _c8_mul(_c8_mul(_c8_mul(c_z4, c_z4), c_z4), _c8_mul(_c8_conj(c_z2), _c8_conj(c_z2)))
     check(ev6 != _C8_ONE, "k=6 imbalance not invariant")
-    check(((-1) ** 15) == -1, "central phase (i*I_2, I_3) excludes Psi_30 from U(2)xU(3) commutant")
+    # Explicit Gaussian-integer action of central phase (i*I_2, I_3) on det_{V_{4,0}}^{\otimes 15}
+    def gi_mul(a, b):
+        return (a[0] * b[0] - a[1] * b[1], a[0] * b[1] + a[1] * b[0])
+
+    i_unit = (0, 1)
+    det_i_v0 = gi_mul(i_unit, i_unit)
+    check(det_i_v0 == (-1, 0), "central element i*I_2 acts by -1 on det_{V_{4,0}}")
+    phase_psi30 = (1, 0)
+    for _ in range(15):
+        phase_psi30 = gi_mul(phase_psi30, det_i_v0)
+    check(phase_psi30 == (-1, 0) and phase_psi30 != (1, 0), "central phase (i*I_2, I_3) acts by -1 on Psi_30")
 
     # Elementary 2-copy qubit gap 4 - 6t > 1/4 (|P_2(1-2t)| > |P_1(1-2t)|) and 16-sector B_4 exact LDL^T gap in (1259/10000, 1260/10000)
     u_ax = _q5_sub(_Q5_ONE, (0, 0, 2, 0, 1))
@@ -1164,19 +1196,11 @@ def run_check_3_recoupling_and_stirling():
         check(stirling_cnt == poly, f"Stirling polynomial identity at k={k}")
 
     fibs = _fib_list(45)
-
-    def m0_of_k(k):
-        thresh = 4096 * k * k
-        for m in range(6, len(fibs)):
-            if fibs[m - 1] >= thresh:
-                return m
-        raise RuntimeError("fib table too short")
-
-    check((m0_of_k(2), m0_of_k(3), m0_of_k(4), m0_of_k(64)) == (23, 25, 26, 38), "m_0(2,3,4,64) == (23,25,26,38)")
+    check((_m0_of_k(2, fibs), _m0_of_k(3, fibs), _m0_of_k(4, fibs), _m0_of_k(64, fibs)) == (23, 25, 26, 38), "m_0(2,3,4,64) == (23,25,26,38)")
     check(fibs[36] == 14_930_352 < 16_777_216 < 24_157_817 == fibs[37], "F_36 < 2^24 < F_37")
     total_splits = 0
     for k in range(2, 65):
-        m = m0_of_k(k)
+        m = _m0_of_k(k, fibs)
         d = fibs[m - 1]
         x = Fraction(k * (k - 1), 2 * d)
         check(x < Fraction(1, 8192), f"x < 1/8192 at k={k}")
@@ -1295,7 +1319,8 @@ def run_check_4_overlap_ok_and_finite_synthesis():
             check(frob_sq < Fraction(4, 1), f"delta <= 8 t^(2(m-1)) at ({h},{j})")
 
     fibs = _fib_list(45)
-    for k_val, m_val in ((2, 23), (3, 25), (4, 26), (64, 38)):
+    for k_val in (2, 3, 4, 64):
+        m_val = _m0_of_k(k_val, fibs)
         f_m1 = fibs[m_val - 1]
         x = Fraction(k_val * (k_val - 1), 2 * f_m1)
         eta = (Fraction(1, 1) + x / (Fraction(1, 1) - x)) ** 3 - 1
@@ -1618,7 +1643,9 @@ def run_check_4_overlap_ok_and_finite_synthesis():
                 yp2 = (yp[itau[0]], yp[itau[1]], yp[itau[2]])
                 pa2 = (tau[p_a[sig[0]]], tau[p_a[sig[1]]], tau[p_a[sig[2]]])
                 pbc2 = (tau[p_bc[sig[0]]], tau[p_bc[sig[1]]], tau[p_bc[sig[2]]])
-                perm_map.append(bc_un_idx[(pa2, pbc2, a2, y2, ap2, yp2)])
+                key_un = (pa2, pbc2, a2, y2, ap2, yp2)
+                check(key_un in bc_un_idx, "unmatched S_3 x C_2 action stays inside bc_un")
+                perm_map.append(bc_un_idx[key_un])
             act_un[(sig, tau)] = perm_map
     blocks_un = build_refined_block_basis(72, act_un, s3_idems, c2_idems)
     # Apply m_psd_un to each block vector in Q(sqrt(t)), certify U_a^T M U_b == 0 and run exact LDL^T per block
@@ -1765,7 +1792,9 @@ def run_check_4_overlap_ok_and_finite_synthesis():
                 ap2 = (ap[itau[0]], ap[itau[1]], ap[itau[2]])
                 pa2 = (tau[pa[sig[0]]], tau[pa[sig[1]]], tau[pa[sig[2]]])
                 pbc2 = (tau[pbc[sig[0]]], tau[pbc[sig[1]]], tau[pbc[sig[2]]])
-                perm_map.append(ab_m_idx[(pa2, pbc2, a2, ap2)])
+                key_m = (pa2, pbc2, a2, ap2)
+                check(key_m in ab_m_idx, "matched S_3 x S_3 action stays inside ab_m")
+                perm_map.append(ab_m_idx[key_m])
             act_m[(sig, tau)] = perm_map
     blocks_m = build_refined_block_basis(nm, act_m, s3_idems, s3_idems)
     mv_m = []
@@ -1892,35 +1921,135 @@ def run_check_5_algebraic_integer_base_gap():
         )
         check(rk == exp_rk, f"B_4 cyclic projector rank at k={k_val} == {exp_rk}")
 
-    c23 = tuple(0 if p in ((1, 0, 1, 0), (1, 0, 1, 1)) else 1 for p in paths_b4)
-    u2 = u_mats[2]
-    p2_k1 = []
-    for i1 in range(5):
-        for i2 in range(5):
-            row = []
-            for j1 in range(5):
-                for j2 in range(5):
-                    acc = _ZU_ZERO
-                    for a in range(5):
-                        if u2[i1][a] == _ZU_ZERO or u2[a][j1] == _ZU_ZERO:
-                            continue
-                        prod1 = _zu_mul(u2[i1][a], u2[a][j1])
-                        for b in range(5):
-                            if c23[a] != c23[b] or u2[i2][b] == _ZU_ZERO or u2[b][j2] == _ZU_ZERO:
+    c12 = tuple(_local_pair_charge(p, 1) for p in paths_b4)
+    c23 = tuple(_local_pair_charge(p, 2) for p in paths_b4)
+    c34 = tuple(_local_pair_charge(p, 3) for p in paths_b4)
+
+    def build_b4_proj_k1_zu(u_mat, cloc):
+        p_mat = []
+        for i1 in range(5):
+            for i2 in range(5):
+                row = []
+                for j1 in range(5):
+                    for j2 in range(5):
+                        acc = _ZU_ZERO
+                        for a in range(5):
+                            if u_mat[i1][a] == _ZU_ZERO or u_mat[a][j1] == _ZU_ZERO:
                                 continue
-                            acc = _zu_add(acc, _zu_mul(prod1, _zu_mul(u2[i2][b], u2[b][j2])))
-                    row.append(acc)
-            p2_k1.append(tuple(row))
-    p2_k1 = tuple(p2_k1)
-    tr_p2 = _ZU_ZERO
-    for idx in range(25):
-        tr_p2 = _zu_add(tr_p2, p2_k1[idx][idx])
-    check(tr_p2 == (13, 0, 0, 0) and _zu_mat_mul(p2_k1, p2_k1) == p2_k1, "25x25 P_2^(1) idempotent & tr=13 in Z[u]")
+                            prod1 = _zu_mul(u_mat[i1][a], u_mat[a][j1])
+                            for b in range(5):
+                                if cloc[a] != cloc[b] or u_mat[i2][b] == _ZU_ZERO or u_mat[b][j2] == _ZU_ZERO:
+                                    continue
+                                acc = _zu_add(acc, _zu_mul(prod1, _zu_mul(u_mat[i2][b], u_mat[b][j2])))
+                        row.append(acc)
+                p_mat.append(tuple(row))
+        return tuple(p_mat)
+
+    p1_k1 = build_b4_proj_k1_zu(u_mats[1], c12)
+    p2_k1 = build_b4_proj_k1_zu(u_mats[2], c23)
+    p3_k1 = build_b4_proj_k1_zu(u_mats[3], c34)
+    for j_p, pj in ((1, p1_k1), (2, p2_k1), (3, p3_k1)):
+        tr_pj = _ZU_ZERO
+        for idx in range(25):
+            tr_pj = _zu_add(tr_pj, pj[idx][idx])
+        check(tr_pj == (13, 0, 0, 0) and _zu_mat_mul(pj, pj) == pj, f"25x25 P_{j_p}^(1) idempotent & tr=13 in Z[u]")
     check(p2_k1[0][0] == (3, 0, -4, 0) and p2_k1[0][18] == (-2, 0, 4, 0), "nontrivial Z[u] entries in P_2^(1)")
 
+    # Concrete B_4 (k=1) Hamiltonian H_4^(1) in M_25(Z[u]): exact characteristic polynomial,
+    # non-real Galois-embedding Frobenius norm ||sigma_+(H_4^(1))||_F < B_4, nonzero norm N(c_r), and |sigma(c_r)| <= B_4^r
+    h4_k1_zu = [[_ZU_ZERO] * 25 for _ in range(25)]
+    for i in range(25):
+        h4_k1_zu[i][i] = (3, 0, 0, 0)
+        for j in range(25):
+            h4_k1_zu[i][j] = _zu_sub(h4_k1_zu[i][j], _zu_add(p1_k1[i][j], _zu_add(p2_k1[i][j], p3_k1[i][j])))
+
+    # Non-real embedding sigma_+(u) = i*sqrt(phi): for x = a0 + a1*u + a2*u^2 + a3*u^3 in Z[u],
+    # |sigma_+(x)|^2 = (a0 - a2*phi)^2 + phi*(a1 - a3*phi)^2 in Z[phi]
+    b4_bound = 2 * 4 * (4 ** 4)
+    frob_sq_zphi = (0, 0)
+    for i in range(25):
+        for j in range(25):
+            a0, a1, a2, a3 = h4_k1_zu[i][j]
+            if a0 or a1 or a2 or a3:
+                re_p = (a0, -a2)
+                im_p = (a1, -a3)
+                sq_abs = zphi_add(zphi_mul(re_p, re_p), zphi_mul((0, 1), zphi_mul(im_p, im_p)))
+                frob_sq_zphi = zphi_add(frob_sq_zphi, sq_abs)
+    frob_sq_q5 = _q5_add(_q5_from_frac(Fraction(frob_sq_zphi[0], 1)), _q5_scale_frac(Fraction(frob_sq_zphi[1], 1), _Q5_PHI))
+    check(_q5_sign(_q5_sub(_q5_from_frac(Fraction(b4_bound * b4_bound, 1)), frob_sq_q5)) > 0, "concrete B_4 ||sigma_+(H_4^(1))||_F < B_4 = 2048")
+
+    # Faddeev-LeVerrier exact characteristic polynomial in Q(u) on all 4 charge blocks of H_4^(1) (sizes 4, 6, 6, 9)
+    def charpoly_q5(mat_q5):
+        n_m = len(mat_q5)
+        e_coeffs = [_Q5_ONE]
+        m_cur = [[_Q5_ONE if r == c else _Q5_ZERO for c in range(n_m)] for r in range(n_m)]
+        for step in range(1, n_m + 1):
+            prod = [[_Q5_ZERO] * n_m for _ in range(n_m)]
+            for r in range(n_m):
+                for k_i in range(n_m):
+                    a_rk = mat_q5[r][k_i]
+                    if a_rk == _Q5_ZERO:
+                        continue
+                    for c in range(n_m):
+                        b_kc = m_cur[k_i][c]
+                        if b_kc != _Q5_ZERO:
+                            prod[r][c] = _q5_add(prod[r][c], _q5_mul(a_rk, b_kc))
+            tr_val = _Q5_ZERO
+            for r in range(n_m):
+                tr_val = _q5_add(tr_val, prod[r][r])
+            e_s = _q5_scale_frac(Fraction(1, step), tr_val)
+            # Every coefficient of det(xI - H) must lie literally in Z[u] (denominator == 1)
+            check(e_s[4] == 1, f"charpoly coefficient e_{step} is integral in Z[u]")
+            e_coeffs.append(e_s)
+            m_cur = [[_q5_sub(e_s if r == c else _Q5_ZERO, prod[r][c]) for c in range(n_m)] for r in range(n_m)]
+        return tuple(e_coeffs)
+
+    sec_idxs = {
+        (0, 0): tuple(i * 5 + j for i in range(5) for j in range(5) if paths_b4[i][-1] == 0 and paths_b4[j][-1] == 0),
+        (0, 1): tuple(i * 5 + j for i in range(5) for j in range(5) if paths_b4[i][-1] == 0 and paths_b4[j][-1] == 1),
+        (1, 0): tuple(i * 5 + j for i in range(5) for j in range(5) if paths_b4[i][-1] == 1 and paths_b4[j][-1] == 0),
+        (1, 1): tuple(i * 5 + j for i in range(5) for j in range(5) if paths_b4[i][-1] == 1 and paths_b4[j][-1] == 1),
+    }
+    exp_block_ranks = {(0, 0): 3, (0, 1): 6, (1, 0): 6, (1, 1): 8}
+    cr_total = _Q5_ONE
+    total_rk = 0
+    for sec_key, idxs in sec_idxs.items():
+        idx_set = set(idxs)
+        for r in idxs:
+            for c in range(25):
+                if c not in idx_set:
+                    check(h4_k1_zu[r][c] == _ZU_ZERO, f"H_4^(1) preserves charge sector {sec_key}")
+        blk_q5 = [[_q5_from_zu(h4_k1_zu[r][c]) for c in idxs] for r in idxs]
+        ec = charpoly_q5(blk_q5)
+        rk_b = exp_block_ranks[sec_key]
+        for s_z in range(rk_b + 1, len(idxs) + 1):
+            check(ec[s_z] == _Q5_ZERO, f"B_4 block {sec_key} charpoly trailing coeff e_{s_z} == 0")
+        cr_b = ec[rk_b]
+        check(cr_b != _Q5_ZERO and cr_b[1] == 0 and cr_b[3] == 0 and cr_b[4] == 1, f"B_4 block {sec_key} c_r in Z[t] \\ {{0}}")
+        p0, q0 = cr_b[0], cr_b[2]
+        quad_norm_b = p0 * p0 - p0 * q0 - q0 * q0
+        check(quad_norm_b != 0, f"B_4 block {sec_key} N_{{Q(sqrt(5))/Q}}(c_r) != 0")
+        sig_cr_b = (p0 - q0, 0, -q0, 0, 1)
+        abs_sig_cr_b = sig_cr_b if _q5_sign(sig_cr_b) >= 0 else _q5_sub(_Q5_ZERO, sig_cr_b)
+        b_pow_r = _q5_from_frac(Fraction(b4_bound ** rk_b, 1))
+        check(_q5_sign(_q5_sub(b_pow_r, cr_b)) >= 0 and _q5_sign(_q5_sub(b_pow_r, abs_sig_cr_b)) >= 0, f"B_4 block {sec_key} |sigma(c_r)| <= B_4^r")
+        cr_total = _q5_mul(cr_total, cr_b)
+        total_rk += rk_b
+    check(total_rk == 23 and cr_total[1] == 0 and cr_total[3] == 0 and cr_total[4] == 1, "B_4 H_4^(1) total rank == 23, c_23 in Z[t] \\ {0}")
+    p_tot, q_tot = cr_total[0], cr_total[2]
+    quad_norm_tot = p_tot * p_tot - p_tot * q_tot - q_tot * q_tot
+    quartic_norm_tot = quad_norm_tot * quad_norm_tot
+    check(quartic_norm_tot >= 1, "B_4 H_4^(1) N_{Q(u)/Q}(c_23) in Z_{>= 1}")
+    sig_cr_tot = (p_tot - q_tot, 0, -q_tot, 0, 1)
+    abs_sig_cr_tot = sig_cr_tot if _q5_sign(sig_cr_tot) >= 0 else _q5_sub(_Q5_ZERO, sig_cr_tot)
+    b4_pow_23 = _q5_from_frac(Fraction(b4_bound ** 23, 1))
+    check(_q5_sign(_q5_sub(b4_pow_23, cr_total)) >= 0 and _q5_sign(_q5_sub(b4_pow_23, abs_sig_cr_tot)) >= 0, "B_4 H_4^(1) |sigma(c_23)| <= B_4^23")
+
+    # Parameter bookkeeping across all 224 (k, M) base-block sizes (using dynamic _m0_of_k)
     fibs = _fib_list(120)
     base_pairs = 0
-    for k_val, m0 in ((2, 23), (3, 25), (4, 26), (64, 38)):
+    for k_val in (2, 3, 4, 64):
+        m0 = _m0_of_k(k_val, fibs)
         m_star = 3 * m0 - 1
         d_star = fibs[m_star + 1] ** (2 * k_val)
         b_star = 2 * m_star * (4 ** (4 * k_val))
@@ -1929,10 +2058,8 @@ def run_check_5_algebraic_integer_base_gap():
             dim_m = fibs[m_cur + 1] ** (2 * k_val)
             check(dim_m <= d_star, "dim_m <= d_*")
             base_pairs += 1
-        for r_val in (1, d_star):
-            check(3 * r_val + (r_val - 1) == 4 * r_val - 1 < 4 * d_star, "Galois exponent 4r - 1 < 4 d_*")
-    check(base_pairs == 224, "all 224 (k, M) dimension-bound inequalities & extremal rank exponent relations verified")
-    return "F^2=I_2 in Z[u]; sigma(F)^dag sigma(F) det=1, tr=2phi^3<9; 25x25 P_2^(1); B_4 ranks; 224 dim-bound & extremal-rank checks"
+    check(base_pairs == 224, "all 224 (k, M) base-block dimension bookkeeping pairs checked")
+    return "F^2=I_2; sigma(F) Gram; B_4 k=1 H_4^(1) charpoly, N(c_23)>=1 & |sigma(c_23)|<=B_4^23; B_4 ranks; 224 dim pairs"
 
 
 # =============================================================================
@@ -1940,8 +2067,10 @@ def run_check_5_algebraic_integer_base_gap():
 # =============================================================================
 
 def run_check_6_block_partitions_and_halmos():
+    fibs = _fib_list(45)
     count_parts = 0
-    for k_val, m0 in ((2, 23), (3, 25), (4, 26), (64, 38)):
+    for k_val in (2, 3, 4, 64):
+        m0 = _m0_of_k(k_val, fibs)
         for n_val in range(2 * m0, 20 * m0):
             blocks = _partition_blocks(n_val, m0)
             s = len(blocks)
@@ -2220,17 +2349,33 @@ def run_check_7_quadratic_mixing_and_porter_thomas():
                     if rho_sq[r][c] != _C8_ZERO:
                         check(x_diag[r] == x_diag[c], f"B_{n_str} full-space obstruction [rho(sigma_{j_gen}^2), X] == 0")
             if n_str == 4:
-                # Explicit 25x25 k=2 Kronecker commutation [rho(sigma_j^2)^{otimes 2}, X otimes I_5] == 0 on B_4
+                # Genuine 25x25 k=2 Kronecker conjugation U_j^(2) (X otimes I_5) (U_j^(2))^dag == X otimes I_5 on B_4
+                x_c8 = tuple(((_z5_scale(v, _Z5_ONE)), _Z5_ZERO) for v in x_diag)
+                u2_rows = []
                 for r1 in range(dim_all):
-                    for c1 in range(dim_all):
-                        m1 = rho_sq[r1][c1]
-                        if m1 == _C8_ZERO:
-                            continue
-                        for r2 in range(dim_all):
+                    for r2 in range(dim_all):
+                        row_nz = []
+                        for c1 in range(dim_all):
+                            m1 = rho_sq[r1][c1]
+                            if m1 == _C8_ZERO:
+                                continue
                             for c2 in range(dim_all):
                                 m2 = rho_sq[r2][c2]
                                 if m2 != _C8_ZERO:
-                                    check(_c8_mul(m1, m2) != _C8_ZERO and x_diag[r1] == x_diag[c1], f"B_4 k=2 [rho(sigma_{j_gen}^2)^otimes2, X otimes I] == 0")
+                                    row_nz.append((c1 * dim_all + c2, _c8_mul(m1, m2)))
+                        u2_rows.append(tuple(row_nz))
+                for row_i in range(25):
+                    nz_r = u2_rows[row_i]
+                    for col_i in range(25):
+                        nz_c = u2_rows[col_i]
+                        acc = _C8_ZERO
+                        for k_idx, u_rk in nz_r:
+                            for k2_idx, u_ck in nz_c:
+                                if k_idx == k2_idx:
+                                    term = _c8_mul(_c8_mul(u_rk, x_c8[k_idx // dim_all]), _c8_conj(u_ck))
+                                    acc = _c8_add(acc, term)
+                        exp_v = x_c8[row_i // dim_all] if row_i == col_i else _C8_ZERO
+                        check(acc == exp_v, f"B_4 k=2 U_{j_gen}^(2) (X otimes I_5) (U_{j_gen}^(2))^dag exact at ({row_i},{col_i})")
 
     # 2. Explicit phase-conjugated braid commutators [rho(sigma_j^2), A] on B_4, B_5, B_6 + F-move support on B_8,
     #    plus explicit k = 2, 3 permutation-contraction orthogonality of padded sectorwise trial vectors
@@ -2311,10 +2456,11 @@ def run_check_7_quadratic_mixing_and_porter_thomas():
             mu_prev = mu_binom
             moments_checked += 1
 
-    # Finite-N Theorem 4(2) Paley-Zygmund checks strictly at N >= m_0(64) = 38, including near-1 threshold
+    # Finite-N Theorem 4(2) Paley-Zygmund checks strictly at N >= m_0(64) = 38, including strict > 1/8 margin & near-1 clamp
     for n_val in (38, 40, 80):
-        check(n_val >= 38, "N >= m_0(64) == 38 required by Theorem 4(2)")
+        check(n_val >= _m0_of_k(64, fibs), "N >= m_0(64) == 38 required by Theorem 4(2)")
         d_val = fibs[n_val - 1]
+        check(d_val >= 8 and d_val < (1 << n_val) and (2 << (64 * n_val)) > (d_val + 1) * (8 * d_val + d_val * d_val), f"N={n_val}: strict > 1/8 finite-N margin")
         eps_ub = Fraction(1, 1 << (64 * n_val))
         e1_lo = Fraction(1, 1) - d_val * eps_ub
         e2_hi = Fraction(2 * d_val, d_val + 1) + (d_val * d_val) * eps_ub
@@ -2701,8 +2847,11 @@ def run_check_10_three_counterexamples():
                 elif lc == 0 or rc == 0:
                     s_rt.append(idx_p)
                 else:
-                    i0 = pidx[p[:gv] + (0,) + p[gv + 1:]]
-                    i1 = pidx[p[:gv] + (1,) + p[gv + 1:]]
+                    k0 = p[:gv] + (0,) + p[gv + 1:]
+                    k1 = p[:gv] + (1,) + p[gv + 1:]
+                    check(k0 in pidx and k1 in pidx, "routed-vacuum neighbor paths present in pidx")
+                    i0 = pidx[k0]
+                    i1 = pidx[k1]
                     seen_g.add(i0)
                     seen_g.add(i1)
                     pairs_g.append((i0, i1))
