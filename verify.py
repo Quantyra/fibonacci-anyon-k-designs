@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Exact zero-float pure-stdlib verifier for P028 / S040:
+"""Exact zero-float pure-stdlib verifier for the standalone preprint:
 "Constant-Gap Charge-Preserving Fibonacci Anyon k-Designs in Quadratic
 Sequential Length Without Projective-Density Imports and All-Cut
 Tensor-Network Obstructions".
@@ -1238,6 +1238,34 @@ def run_check_4_overlap_ok_and_finite_synthesis():
                         tr_p = _q5_add(tr_p, _q5_mul(k_mat[r1][c_i], k_mat[r1][c_i]))
                 check(tr_p == _Q5_ONE, f"tr(K^inf (K^inf)^T) == 1 at h={h}")
 
+    # Exact Q(sqrt(t)) accumulation of all 4 absolute-term Frobenius sums S_{h,j}:
+    # S_{h,h} == 1 and S_{h,j} == 4/(1+phi^2)^2 == (4 - 4*t)/5 < 1 for h != j (all strictly < 4).
+    exp_offdiag_q5 = (4, 0, -4, 0, 5)
+    check(
+        _q5_mul(_q5_from_frac(Fraction(4, 1)), _q5_mul(inv_1pphi2, inv_1pphi2)) == exp_offdiag_q5,
+        "4 / (1 + phi^2)^2 == (4 - 4*t)/5 in Q(sqrt(t))",
+    )
+    for h in (0, 1):
+        for j in (0, 1):
+            rows = tuple((x, c) for x in (0, 1) for c in (0, 1) if _n_fus(x, c, h) and _n_fus(x, c, j))
+            cols = tuple((a, y) for a in (0, 1) for y in (0, 1) if _n_fus(a, y, h) and _n_fus(a, y, j))
+            s_hj = _Q5_ZERO
+            for x, c in rows:
+                for a, y in cols:
+                    pref = _q5_mul(inv_1pphi2, _q5_mul(_q5_mul(sdq[a], sdq[c]), _q5_inv(_q5_mul(sdq[x], sdq[y]))))
+                    acc_abs = _Q5_ZERO
+                    for b in (0, 1):
+                        prod_f = _q5_mul(_f_sym_q5(a, b, c, h, x, y), _f_sym_q5(a, b, c, j, x, y))
+                        if _q5_sign(prod_f) < 0:
+                            prod_f = _q5_sub(_Q5_ZERO, prod_f)
+                        acc_abs = _q5_add(acc_abs, _q5_mul(dq[b], prod_f))
+                    term = _q5_mul(pref, acc_abs)
+                    s_hj = _q5_add(s_hj, _q5_mul(term, term))
+            exp_val = _Q5_ONE if h == j else exp_offdiag_q5
+            check(s_hj == exp_val, f"exact Q(sqrt(t)) absolute-term Frobenius sum S_({h},{j})")
+            check(_q5_sign(_q5_sub(_q5_from_frac(Fraction(4, 1)), s_hj)) > 0, f"exact Q(sqrt(t)) S_({h},{j}) < 4")
+
+    # Separate conservative rational-envelope upper bound check (< 4) for all 4 (h, j)
     t_lo, t_hi = Fraction(55, 89), Fraction(89, 144)
     check(t_lo * t_lo + t_lo < 1 and t_hi * t_hi + t_hi > 1, "55/89 < t < 89/144")
     phi_hi, phi_lo = Fraction(1, 1) / t_lo, Fraction(1, 1) / t_hi
@@ -2412,8 +2440,8 @@ def run_check_9_weighted_separators_and_architectures():
     for c_fac, prod_d in ((1, 5), (2, 3)):
         check(r0_mix + rtau_mix <= c_fac * prod_d, f"r0+rtau <= C*prod(D_e) for C={c_fac}")
         check(fa_mix <= (r0_mix + phi_lo * rtau_mix) * lam_mix <= phi_hi * c_fac * prod_d * lam_mix, f"phi*C chain C={c_fac}")
-    check(Fraction(10 ** 20, 9 ** 20) * Fraction(1, 2) > phi_hi * 2, "separator capacity N=60, F=1/2, C=2")
-    check(Fraction(10 ** 10, 9 ** 10) > phi_hi, "separator capacity N=30, F=1, C=1")
+    check(Fraction(10 ** 20, 9 ** 20) * Fraction(1, 2) > phi_hi * 2, "separator capacity N=60, calF=1/2, C=2")
+    check(Fraction(10 ** 10, 9 ** 10) > phi_hi, "separator capacity N=30, calF=1, C=1")
 
     def count_cut(edges, side_a):
         return sum(1 for u, v in edges if (u in side_a) != (v in side_a))
@@ -2777,7 +2805,7 @@ def run_check_10_three_counterexamples():
         lam_w = g0_max if _q5_sign(_q5_sub(g0_max, gt_max_wt)) >= 0 else gt_max_wt
         unweighted_rhs = _q5_scale_frac(Fraction(r0_w + rt_w, 1), lam_w)
         weighted_rhs = _q5_mul(_q5_add(_q5_from_frac(Fraction(r0_w, 1)), _q5_scale_frac(Fraction(rt_w, 1), _Q5_PHI)), lam_w)
-        check(_q5_sign(_q5_sub(_Q5_ONE, unweighted_rhs)) > 0, f"{label}: self-fidelity F_A=1 > (r_0+r_tau)*Lambda_A")
+        check(_q5_sign(_q5_sub(_Q5_ONE, unweighted_rhs)) > 0, f"{label}: self-fidelity calF_A=1 > (r_0+r_tau)*Lambda_A")
         check(_q5_sign(_q5_sub(weighted_rhs, _Q5_ONE)) >= 0, f"{label}: self-fidelity obeys (r_0+phi*r_tau)*Lambda_A >= 1")
         return lam_w, weighted_rhs
 
