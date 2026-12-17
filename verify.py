@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Exact zero-float pure-stdlib verifier for P028 / S040:
-"Constant-Gap Fibonacci Anyon Unitary k-Designs in Quadratic Depth Without
-Projective-Density Imports and All-Cut Tensor-Network Obstructions".
+"Constant-Gap Charge-Preserving Fibonacci Anyon k-Designs in Quadratic
+Sequential Length Without Projective-Density Imports and All-Cut
+Tensor-Network Obstructions".
 
 All algebraic, matrix, Gram, Stirling, LDL^T, separator, and counterexample
 checks run in 100% exact integer / Fraction / number-field arithmetic with
@@ -110,6 +111,8 @@ def _zu_mat_mul(m1, m2):
 
 
 def _q5_norm_qt(a0, a2, d):
+    if d == 0:
+        raise ZeroDivisionError("zero denominator in Q(sqrt(t))")
     if a0 == 0 and a2 == 0:
         return _Q5_ZERO
     if d < 0:
@@ -121,6 +124,8 @@ def _q5_norm_qt(a0, a2, d):
 
 
 def _q5_norm(a0, a1, a2, a3, d):
+    if d == 0:
+        raise ZeroDivisionError("zero denominator in Q(sqrt(t))")
     if a1 == 0 and a3 == 0:
         return _q5_norm_qt(a0, a2, d)
     if a0 == 0 and a2 == 0 and a1 == 0 and a3 == 0:
@@ -212,8 +217,10 @@ def _qt_sign_int(p, q):
 
 
 def _q5_sign(x):
-    """Exact ordered-field sign in {-1, 0, +1} of x in Q(sqrt(t)) (d > 0)."""
-    x0, x1, x2, x3, _ = x
+    """Exact ordered-field sign in {-1, 0, +1} of x in Q(sqrt(t)) (requires d > 0)."""
+    x0, x1, x2, x3, d = x
+    if d <= 0:
+        raise ValueError("Q(sqrt(t)) denominator must be strictly positive")
     sa = _qt_sign_int(x0, x2)
     sb = _qt_sign_int(x1, x3)
     if sa == 0 and sb == 0:
@@ -324,8 +331,24 @@ def _q5_ldlt_psd_comp(a):
     return True, rank
 
 
+def _validate_sym_square(mat):
+    """Validate nonempty square matrix and exact symmetry at LDL^T public entry points."""
+    n = len(mat)
+    if n == 0:
+        raise ValueError("LDL^T requires a nonempty matrix")
+    for row in mat:
+        if len(row) != n:
+            raise ValueError("LDL^T requires a square matrix")
+    for i in range(n):
+        row_i = mat[i]
+        for j in range(i + 1, n):
+            if row_i[j] != mat[j][i]:
+                raise ValueError("LDL^T requires an exact symmetric matrix")
+
+
 def _q5_ldlt_psd(mat):
     """Exact symmetric component-decomposed sparsity-pivoted LDL^T PSD certifier over Q(sqrt(t))."""
+    _validate_sym_square(mat)
     tot_rank = 0
     for comp in _sym_components(mat, _Q5_ZERO):
         sub = [[mat[i][j] for j in comp] for i in comp]
@@ -385,6 +408,7 @@ def _frac_ldlt_psd_comp(a):
 
 def _frac_ldlt_psd(mat):
     """Exact symmetric component-decomposed sparsity-pivoted LDL^T PSD certifier over Q -> (is_psd, rank)."""
+    _validate_sym_square(mat)
     tot_rank = 0
     for comp in _sym_components(mat, 0):
         sub = [[mat[i][j] for j in comp] for i in comp]
@@ -393,6 +417,31 @@ def _frac_ldlt_psd(mat):
             return False, tot_rank + rk
         tot_rank += rk
     return True, tot_rank
+
+
+def _run_defensive_negative_tests():
+    """Verify fail-closed guards for zero denominators, malformed matrices, and indefinite off-diagonals."""
+    for fn, args, exc_t, label in (
+        (_q5_norm, (0, 0, 0, 0, 0), ZeroDivisionError, "_q5_norm zero-num zero-den"),
+        (_q5_norm, (1, 0, 0, 0, 0), ZeroDivisionError, "_q5_norm nonzero-num zero-den"),
+        (_q5_norm_qt, (0, 0, 0), ZeroDivisionError, "_q5_norm_qt zero-num zero-den"),
+        (_q5_sign, ((1, 0, 0, 0, 0),), ValueError, "_q5_sign zero den"),
+        (_q5_sign, ((1, 0, 0, 0, -1),), ValueError, "_q5_sign negative den"),
+        (_q5_ldlt_psd, ([[_Q5_ONE, _Q5_ZERO]],), ValueError, "_q5_ldlt_psd non-square"),
+        (_q5_ldlt_psd, ([[_Q5_ONE, _Q5_ONE], [_Q5_ZERO, _Q5_ONE]],), ValueError, "_q5_ldlt_psd nonsymmetric"),
+        (_frac_ldlt_psd, ([[Fraction(1, 1), Fraction(0, 1)]],), ValueError, "_frac_ldlt_psd non-square"),
+        (_frac_ldlt_psd, ([[Fraction(1, 1), Fraction(1, 1)], [Fraction(0, 1), Fraction(1, 1)]],), ValueError, "_frac_ldlt_psd nonsymmetric"),
+    ):
+        raised = False
+        try:
+            fn(*args)
+        except exc_t:
+            raised = True
+        check(raised, f"negative guard: {label}")
+    ok_q5_indef, _ = _q5_ldlt_psd([[_Q5_ZERO, _Q5_ONE], [_Q5_ONE, _Q5_ZERO]])
+    check(not ok_q5_indef, "negative guard: _q5_ldlt_psd rejects zero-diagonal nonzero-off-diagonal")
+    ok_fr_indef, _ = _frac_ldlt_psd([[Fraction(0, 1), Fraction(1, 1)], [Fraction(1, 1), Fraction(0, 1)]])
+    check(not ok_fr_indef, "negative guard: _frac_ldlt_psd rejects zero-diagonal nonzero-off-diagonal")
 
 
 def _frac_mat_inv(mat):
@@ -1335,6 +1384,42 @@ def run_check_4_overlap_ok_and_finite_synthesis():
             check(synth_dot_zu(blk_bc_un[i], blk_bc_un[j]) == (g_bc_un[i][j].numerator, 0, 0, 0), "T^dag T == G_BC")
 
     k_phys_zu = [[synth_dot_zu(blk_ab_un[i], blk_bc_un[j]) for j in range(72)] for i in range(72)]
+
+    # Independent direct cycle-contraction recomputation of all 72 x 72 = 5,184 cross-Gram entries
+    for i, (pab, pc, x, c, xp, cp) in enumerate(ab_un):
+        ipab = inv_p3(pab)
+        for j, (pa, pbc, a, y, ap, yp) in enumerate(bc_un):
+            wa = wt_seg[(pab, pa, a)]
+            wc = wt_seg[(pc, pbc, c)]
+            direct_val = _ZU_ZERO
+            if wa and wc and all(ap[pab[r]] == a[r] for r in range(3)) and all(cp[pbc[r]] == c[r] for r in range(3)):
+                for b in triples:
+                    if not all(_n_fus(a[r], b[r], x[r]) and _n_fus(b[r], c[r], y[r]) for r in range(3)):
+                        continue
+                    wb = wt_seg[(pab, pbc, b)]
+                    if wb == 0:
+                        continue
+                    bp = (b[ipab[0]], b[ipab[1]], b[ipab[2]])
+                    if not all(_n_fus(ap[s], bp[s], xp[s]) and _n_fus(bp[s], cp[s], yp[s]) for s in range(3)):
+                        continue
+                    f_prod = _ZU_ONE
+                    for r in range(3):
+                        fh = _f_sym_zu(a[r], b[r], c[r], h_un[r], x[r], y[r])
+                        if fh == _ZU_ZERO:
+                            f_prod = _ZU_ZERO
+                            break
+                        f_prod = _zu_mul(f_prod, fh)
+                    if f_prod == _ZU_ZERO:
+                        continue
+                    for s in range(3):
+                        fj = _f_sym_zu(ap[s], bp[s], cp[s], j_un[s], xp[s], yp[s])
+                        if fj == _ZU_ZERO:
+                            f_prod = _ZU_ZERO
+                            break
+                        f_prod = _zu_mul(f_prod, fj)
+                    if f_prod != _ZU_ZERO:
+                        direct_val = _zu_add(direct_val, _zu_scale(wa * wb * wc, f_prod))
+            check(direct_val == k_phys_zu[i][j], f"independent direct cycle-contraction cross entry ({i},{j})")
     ab_groups = {}
     for idx, item in enumerate(ab_un):
         ab_groups.setdefault((item[2], item[3], item[4], item[5]), []).append(idx)
@@ -1530,6 +1615,7 @@ def run_check_4_overlap_ok_and_finite_synthesis():
     c_glob = [[1 if (pa == pi and pbc == pi) else 0 for (pa, pbc, _, _) in ab_m] for pi in perms3]
     g_glob = [[sum(c_glob[u][i] * g_bc_m[i][j] * c_glob[v][j] for i in range(nm) for j in range(nm)) for v in range(6)] for u in range(6)]
     check(g_glob[0][0] == Fraction(f17 ** 3, 1), "global Gram diagonal == F_17^3")
+    check(g_glob[0][1] == Fraction(f17 ** 2, 1) and g_glob[0][1] == 2_550_409, "global Gram off-diagonal == F_17^2 = 2,550,409 (non-orthogonal)")
     g_glob_inv = _frac_mat_inv(g_glob)
 
     tmp_f = [[Fraction(0, 1)] * nm for _ in range(nm)]
@@ -1551,9 +1637,12 @@ def run_check_4_overlap_ok_and_finite_synthesis():
             v = g_bc_m[i][j] / 4 - acc
             m_un_m[i][j] = m_un_m[j][i] = v
 
+    # Certify ENTIRE 6x6 restricted quadratic-form matrix C M_unrestricted C^T == -(3/4) G_glob
+    mc_glob = [[sum(m_un_m[i][j] * c_glob[v][j] for j in range(nm)) for i in range(nm)] for v in range(6)]
     for u in range(6):
-        q_u = sum(c_glob[u][i] * m_un_m[i][j] * c_glob[u][j] for i in range(nm) for j in range(nm))
-        check(q_u == -Fraction(3, 4) * (f17 ** 3), "unrestricted matched sector fails on global invariants")
+        for v in range(6):
+            q_uv = sum(c_glob[u][i] * mc_glob[v][i] for i in range(nm))
+            check(q_uv == -Fraction(3, 4) * g_glob[u][v], f"C M_un C^T == -(3/4) G_glob at ({u},{v})")
 
     b_mat = [[sum(g_bc_m[i][k] * c_glob[u][k] for k in range(nm)) for u in range(6)] for i in range(nm)]
     bg = [[sum(b_mat[i][u] * g_glob_inv[u][v] for u in range(6)) for v in range(6)] for i in range(nm)]
@@ -1624,7 +1713,7 @@ def run_check_4_overlap_ok_and_finite_synthesis():
             off_sum += Fraction(1, d4 ** (4 - _perm_cycle_count(rho)))
         check(off_sum == Fraction(1001 * 1002 * 1003, 1000 ** 3) - 1 and off_sum <= eps4, "24x24 S_4 Gram row sum")
 
-    return "K^inf exact (all 4 (h,j)); CF<10^-3 at k=2,3,4,64; k=3 (6,6,6) 72x72 & 144x144 LDL^T + S_4 Gram"
+    return "K^inf exact (all 4 (h,j)); CF<10^-3 at k=2,3,4,64; k=3 (6,6,6) 5,184 cross-checked, 6x6 C M C^T, 72x72 & 144x144 LDL^T + S_4 Gram"
 
 
 # =============================================================================
@@ -1741,8 +1830,8 @@ def run_check_5_algebraic_integer_base_gap():
             base_pairs += 1
         for r_val in (1, d_star):
             check(3 * r_val + (r_val - 1) == 4 * r_val - 1 < 4 * d_star, "Galois exponent 4r - 1 < 4 d_*")
-    check(base_pairs == 224, "all 224 (k, M) base-block pairs certified")
-    return "F^2=I_2 in Z[u]; sigma(F)^dag sigma(F) det=1, tr=2phi^3<9; 25x25 P_2^(1); B_4 ranks; 224 base pairs"
+    check(base_pairs == 224, "all 224 (k, M) arithmetic/exponent bound checks verified")
+    return "F^2=I_2 in Z[u]; sigma(F)^dag sigma(F) det=1, tr=2phi^3<9; 25x25 P_2^(1); B_4 ranks; 224 bound checks"
 
 
 # =============================================================================
@@ -1862,10 +1951,86 @@ def run_check_6_block_partitions_and_halmos():
     ok_bad_ch, _ = _frac_ldlt_psd(mat_lin_q(Fraction(1, 1), mat_mul_q(k_bad, k_bad), -gap_k_factor, k_bad))
     check(not ok_bad_ch, "negative control: c = 3/5 > 1/2 fails K^2 >= (499/500)K")
 
-    check(100 ** 6 > 4 * (77 ** 6), "100^6 > 4 * 77^6")
+    # Exact arithmetic comparison for conservative vs sharper recursive bisection (Remark 3)
+    check(100 ** 6 > 4 * (77 ** 6), "100^6 > 4 * 77^6 (weakened 1/4 factor => N^-6)")
+    check(Fraction(999, 2000) > Fraction(77, 100) ** 3, "999/2000 > (77/100)^3 (sharper factor => N^-3)")
     for n_test in range(73, 200):
         check(100 * ((3 * n_test + 3) // 4) <= 77 * n_test, "ceil(3N/4) <= (77/100)N")
-    return "2,016 block partitions; Halmos poly & s=3,4,5 LDL^T (K^2 >= 499/500 K, c=3/5 ctrl); 100^6 > 4*77^6"
+
+    # Exact B_4 k=1 alternating brickwork detectability lemma check (Corollary 1)
+    paths_b4 = _fib_paths(4, -1)
+    idx0_b4 = tuple(i for i, p in enumerate(paths_b4) if p[-1] == 0)
+    idx1_b4 = tuple(i for i, p in enumerate(paths_b4) if p[-1] == 1)
+
+    def build_b4_pj_k1(j_gen):
+        uj = _fib_local_f_matrix_zu(paths_b4, j_gen)
+        if j_gen == 1:
+            cloc = tuple(0 if p[1] == 0 else 1 for p in paths_b4)
+        elif j_gen == 2:
+            cloc = tuple(0 if p in ((1, 0, 1, 0), (1, 0, 1, 1)) else 1 for p in paths_b4)
+        else:
+            cloc = tuple(0 if p in ((1, 0, 1, 0), (1, 1, 0, 1)) else 1 for p in paths_b4)
+        mat = []
+        for i1 in range(5):
+            for i2 in range(5):
+                row = []
+                for j1 in range(5):
+                    for j2 in range(5):
+                        acc = _ZU_ZERO
+                        for a in range(5):
+                            if uj[i1][a] == _ZU_ZERO or uj[a][j1] == _ZU_ZERO:
+                                continue
+                            pr1 = _zu_mul(uj[i1][a], uj[a][j1])
+                            for b in range(5):
+                                if cloc[a] != cloc[b] or uj[i2][b] == _ZU_ZERO or uj[b][j2] == _ZU_ZERO:
+                                    continue
+                                acc = _zu_add(acc, _zu_mul(pr1, _zu_mul(uj[i2][b], uj[b][j2])))
+                        row.append(acc)
+                mat.append(tuple(row))
+        return tuple(mat)
+
+    p1_k1, p2_k1, p3_k1 = build_b4_pj_k1(1), build_b4_pj_k1(2), build_b4_pj_k1(3)
+    check(_zu_mat_mul(p1_k1, p3_k1) == _zu_mat_mul(p3_k1, p1_k1), "odd B_4 projectors P_1^(1), P_3^(1) commute")
+    p_haar_b4 = [[_Q5_ZERO] * 25 for _ in range(25)]
+    for i in idx0_b4:
+        for j in idx0_b4:
+            p_haar_b4[i * 5 + i][j * 5 + j] = _q5_from_frac(Fraction(1, len(idx0_b4)))
+    for i in idx1_b4:
+        for j in idx1_b4:
+            p_haar_b4[i * 5 + i][j * 5 + j] = _q5_from_frac(Fraction(1, len(idx1_b4)))
+    h4_k1 = [
+        [
+            _q5_sub(
+                _q5_from_frac(Fraction(3 if i == j else 0, 1)),
+                _q5_from_zu(_zu_add(p1_k1[i][j], _zu_add(p2_k1[i][j], p3_k1[i][j]))),
+            )
+            for j in range(25)
+        ]
+        for i in range(25)
+    ]
+    g_b4_k1 = Fraction(3, 10)
+    ok_h4, rk_h4 = _q5_ldlt_psd([
+        [_q5_sub(h4_k1[i][j], _q5_scale_frac(g_b4_k1, _q5_sub(_q5_from_frac(Fraction(1 if i == j else 0, 1)), p_haar_b4[i][j]))) for j in range(25)]
+        for i in range(25)
+    ])
+    check(ok_h4 and rk_h4 == 23, "B_4 k=1 Hamiltonian gap >= 3/10 with rank 23")
+    d_b4 = _zu_mat_mul(p2_k1, _zu_mat_mul(p1_k1, p3_k1))
+    d_perp = [[_q5_sub(_q5_from_zu(d_b4[i][j]), p_haar_b4[i][j]) for j in range(25)] for i in range(25)]
+    dtd_b4 = [[_Q5_ZERO] * 25 for _ in range(25)]
+    for i in range(25):
+        for j in range(i, 25):
+            acc = _Q5_ZERO
+            for k in range(25):
+                if d_perp[k][i] != _Q5_ZERO and d_perp[k][j] != _Q5_ZERO:
+                    acc = _q5_add(acc, _q5_mul(d_perp[k][i], d_perp[k][j]))
+            dtd_b4[i][j] = dtd_b4[j][i] = acc
+    dl_rhs = Fraction(1, 1) / (Fraction(1, 1) + g_b4_k1 * Fraction(1, 4))
+    ok_dl, _ = _q5_ldlt_psd([
+        [_q5_sub(_q5_scale_frac(dl_rhs, _q5_sub(_q5_from_frac(Fraction(1 if i == j else 0, 1)), p_haar_b4[i][j])), dtd_b4[i][j]) for j in range(25)]
+        for i in range(25)
+    ])
+    check(ok_dl, "B_4 k=1 brickwork detectability bound ||D - P||_op^2 <= (1 + gamma/4)^-1")
+    return "2,016 block partitions; Halmos poly & s=3,4,5 LDL^T (K^2 >= 499/500 K, c=3/5 ctrl); B_4 brickwork DL; bisection 1/4 & 999/2000"
 
 
 # =============================================================================
@@ -1874,9 +2039,61 @@ def run_check_6_block_partitions_and_halmos():
 
 def run_check_7_quadratic_mixing_and_porter_thomas():
     fibs = _fib_list(90)
+
+    def local_pair_charge(path, j_gen):
+        if j_gen == 1:
+            return path[1]
+        lc, rc = path[j_gen - 2], path[j_gen]
+        if lc == 0 and rc == 0:
+            return 0
+        if lc == 0 or rc == 0:
+            return 1
+        return path[j_gen - 1]
+
+    def zu_to_c8(z):
+        # z = (a0, a1, a2, a3) in Z[u] with u^2 = t => (a0 + a2*t) + (a1 + a3*t)*u in Q(zeta_5, u)
+        c0 = _z5_add(_z5_scale(Fraction(z[0], 1), _Z5_ONE), _z5_scale(Fraction(z[2], 1), _Z5_T))
+        c1 = _z5_add(_z5_scale(Fraction(z[1], 1), _Z5_ONE), _z5_scale(Fraction(z[3], 1), _Z5_T))
+        return (c0, c1)
+
+    r2_c8 = ((_Z5_Z1, _Z5_ZERO), (_Z5_Z3, _Z5_ZERO))
+
+    def build_rho_sq_c8(paths, j_gen):
+        dim = len(paths)
+        uj = _fib_local_f_matrix_zu(paths, j_gen)
+        cloc = tuple(local_pair_charge(p, j_gen) for p in paths)
+        uj_c8 = tuple(tuple(zu_to_c8(uj[r][c]) for c in range(dim)) for r in range(dim))
+        mat = []
+        for r in range(dim):
+            row = []
+            for c in range(dim):
+                acc = _C8_ZERO
+                for m in range(dim):
+                    if uj[r][m] != _ZU_ZERO and uj[m][c] != _ZU_ZERO:
+                        acc = _c8_add(acc, _c8_mul(uj_c8[r][m], _c8_mul(r2_c8[cloc[m]], uj_c8[m][c])))
+                row.append(acc)
+            mat.append(tuple(row))
+        return tuple(mat)
+
+    # 1. Explicit full-space U(D_0 + D_tau) first-moment obstruction X = Pi_0/D_0 - Pi_tau/D_tau (Blocker 1)
+    for n_str in (4, 5, 6):
+        paths_all = _fib_paths(n_str, -1)
+        dim_all = len(paths_all)
+        d0_n, dt_n = fibs[n_str - 1], fibs[n_str]
+        check(dim_all == d0_n + dt_n, "dim H_N == F_{N-1} + F_N")
+        x_diag = tuple(Fraction(1, d0_n) if p[-1] == 0 else Fraction(-1, dt_n) for p in paths_all)
+        check(sum(x_diag) == 0 and any(v != 0 for v in x_diag), "X = Pi_0/D_0 - Pi_tau/D_tau nonzero traceless")
+        for j_gen in range(1, n_str):
+            rho_sq = build_rho_sq_c8(paths_all, j_gen)
+            for r in range(dim_all):
+                for c in range(dim_all):
+                    if rho_sq[r][c] != _C8_ZERO:
+                        check(x_diag[r] == x_diag[c], f"B_{n_str} full-space obstruction [rho(sigma_{j_gen}^2), X] == 0")
+
+    # 2. Explicit phase-conjugated braid commutators [rho(sigma_j^2), A] on B_4, B_5, B_6 + F-move support on B_8
     comm_triples = 0
     for tot_q in (0, 1):
-        for n_str in (4, 6, 8):
+        for n_str in (4, 5, 6, 8):
             paths = _fib_paths(n_str, tot_q)
             dim = len(paths)
             check(dim == (fibs[n_str - 1] if tot_q == 0 else fibs[n_str]), "sector dim exact")
@@ -1886,14 +2103,25 @@ def run_check_7_quadratic_mixing_and_porter_thomas():
             a_diag = tuple(Fraction(v, 1) - Fraction(tr_p12, dim) for v in p12)
             check(sum(a_diag) == 0, "tr(A) == 0")
             for j_gen in range(1, n_str):
-                uj = _fib_local_f_matrix_zu(paths, j_gen)
-                commutes = all(
-                    a_diag[r] == a_diag[c]
-                    for r in range(dim) for c in range(dim) if uj[r][c] != _ZU_ZERO
-                )
-                check((not commutes) if j_gen == 2 else commutes, f"[U_{j_gen}, A] == 0 iff j != 2")
+                if n_str <= 6:
+                    rho_sq = build_rho_sq_c8(paths, j_gen)
+                    # Check exact multiplicity of vacuum eigenvalue zeta
+                    cloc = tuple(local_pair_charge(p, j_gen) for p in paths)
+                    check(cloc.count(0) == (fibs[n_str - 3] if tot_q == 0 else fibs[n_str - 2]), "local vacuum multiplicity exact")
+                    commutes = all(
+                        a_diag[r] == a_diag[c]
+                        for r in range(dim) for c in range(dim) if rho_sq[r][c] != _C8_ZERO
+                    )
+                    check((not commutes) if j_gen == 2 else commutes, f"[rho(sigma_{j_gen}^2), A] == 0 iff j != 2 on B_{n_str}")
+                else:
+                    uj = _fib_local_f_matrix_zu(paths, j_gen)
+                    commutes = all(
+                        a_diag[r] == a_diag[c]
+                        for r in range(dim) for c in range(dim) if uj[r][c] != _ZU_ZERO
+                    )
+                    check((not commutes) if j_gen == 2 else commutes, f"[U_{j_gen}, A] == 0 iff j != 2 on B_8")
                 comm_triples += 1
-    check(comm_triples == 30, "all 30 (sector, N, j_gen) commutators certified")
+    check(comm_triples == 38, "all 38 (sector, N, j_gen) trial-operator commutators certified")
 
     p6_all = _fib_paths(6, -1)
     idx0 = tuple(i for i, p in enumerate(p6_all) if p[-1] == 0)
@@ -1912,8 +2140,9 @@ def run_check_7_quadratic_mixing_and_porter_thomas():
         check(cur > prev and cur >= Fraction(1, 4), f"AM-GM monotonicity at m={m_v}")
         prev = cur
 
-    test_dims = (8, 34, 64, 1024, fibs[39], fibs[79])
-    check(fibs[39] == 63_245_986 and fibs[79] == 14_472_334_024_676_221, "F_39 and F_79 exact")
+    # Algebraic formula tests for exact Haar moments mu_j^Haar(D) across small & large dimensions
+    test_dims = (8, 34, 64, 1024, fibs[37], fibs[39], fibs[79])
+    check(fibs[37] == 24_157_817 and fibs[39] == 63_245_986 and fibs[79] == 14_472_334_024_676_221, "F_37, F_39, F_79 exact")
     moments_checked = 0
     for d_val in test_dims:
         mu_prev = Fraction(1, 1)
@@ -1931,16 +2160,25 @@ def run_check_7_quadratic_mixing_and_porter_thomas():
             mu_prev = mu_binom
             moments_checked += 1
 
-    for n_val in (10, 40, 80):
+    # Finite-N Theorem 4(2) Paley-Zygmund checks strictly at N >= m_0(64) = 38, including near-1 threshold
+    for n_val in (38, 40, 80):
+        check(n_val >= 38, "N >= m_0(64) == 38 required by Theorem 4(2)")
         d_val = fibs[n_val - 1]
         eps_ub = Fraction(1, 1 << (64 * n_val))
         e1_lo = Fraction(1, 1) - d_val * eps_ub
         e2_hi = Fraction(2 * d_val, d_val + 1) + (d_val * d_val) * eps_ub
-        check(d_val * d_val * eps_ub < Fraction(1, 1 << 500), f"N={n_val}: D^2 eps < 2^-500")
+        check(d_val * d_val * eps_ub < Fraction(1, 1 << 2000), f"N={n_val}: D^2 eps < 2^-2000")
         for theta in (Fraction(1, 4), Fraction(1, 2), Fraction(3, 4)):
-            pz = ((e1_lo - theta) ** 2) / e2_hi
-            check(pz > ((Fraction(1, 1) - theta) ** 2) * Fraction(1, 2), f"N={n_val}, theta={theta}: enveloped PZ > (1-theta)^2/2")
-    return f"30/30 trial-op checks; AM-GM m=2..40; {moments_checked} exact Haar moments (j<=64); enveloped PZ"
+            pos_diff = e1_lo - theta if e1_lo > theta else Fraction(0, 1)
+            pz = (pos_diff * pos_diff) / e2_hi
+            check(pos_diff > 0 and pz > ((Fraction(1, 1) - theta) ** 2) * Fraction(1, 2), f"N={n_val}, theta={theta}: enveloped PZ > (1-theta)^2/2")
+        # Near-1 threshold within D * eps_ub of 1: raw difference is negative, positive part clamps cleanly to 0
+        theta_near = Fraction(1, 1) - d_val * eps_ub * Fraction(1, 2)
+        check(Fraction(0, 1) < theta_near < Fraction(1, 1), "near-1 threshold in (0, 1)")
+        raw_diff = e1_lo - theta_near
+        pos_near = raw_diff if raw_diff > 0 else Fraction(0, 1)
+        check(raw_diff < 0 and pos_near == 0 and (pos_near * pos_near) / e2_hi == 0, "positive part prevents spurious bound near theta=1")
+    return f"X=Pi_0/D_0-Pi_tau/D_tau obstruction; 38/38 rho(sigma_j^2) & U_j commutators; AM-GM; {moments_checked} Haar moments; N>=38 PZ+clamp"
 
 
 # =============================================================================
@@ -2114,7 +2352,7 @@ def run_check_9_weighted_separators_and_architectures():
     alpha_st = Fraction(1, 1) + k_st * beta_st
     diff_st = [alpha_st * r1_st[i] - beta_st * r2_st[i] for i in range(16)]
     check(sum(x * x for x in diff_st) == 1 and _frac_rank(unfold_cut(diff_st, (0, 1), (2, 3))) == 2 and (abs(alpha_st) + abs(beta_st)) > 600, "rank-1->2 cancellation witness")
-    return "8D routed CS; phi*C chain (C=1,2); derived MPS/TTN/MERA/PEPS/3D cuts; adaptive l1>600 witness"
+    return "8D routed CS; phi*C chain (C=1,2); illustrative MPS/TTN/MERA/PEPS/3D separator sizes; adaptive l1>600 witness"
 
 
 # =============================================================================
@@ -2253,13 +2491,169 @@ def run_check_10_three_counterexamples():
         check(measure_cups(n_str, conn, (0,)) == e_zt and measure_cups(n_str, conn, (1,)) == i_zt, f"B_{n_str} connected chain single cups")
         check(measure_cups(n_str, conn, (0, 1)) == j_zt and measure_cups(n_str, conn, (0, 2)) == ei_zt and j_zt != ei_zt, f"B_{n_str} connected chain correlation")
 
-    phi_lo, phi_hi = Fraction(144, 89), Fraction(89, 55)
-    inv_phi_lo, inv_phi_hi = Fraction(55, 89), Fraction(89, 144)
-    check(Fraction(1, 1) > 1 * inv_phi_hi, "rank-1 tau-sector refutes unweighted F_A <= R_A * Lambda_A")
-    check((0 + phi_lo * 1) * inv_phi_lo < Fraction(1, 1) < (0 + phi_hi * 1) * inv_phi_hi, "weighted bound exact equality 1 = phi * phi^-1")
-    check(Fraction(1, 1) > 5 * (inv_phi_hi * Fraction(1, 5)), "flat rank-5 tau-sector refutes unweighted")
-    check(Fraction(1, 1) > (2 + 3) * (inv_phi_hi * Fraction(1, 4)) and Fraction(1, 1) < (2 + 3 * phi_lo) * (inv_phi_lo * Fraction(1, 4)), "mixed tau-dominated refutes unweighted & obeys weighted")
+    # Full exact routed-vacuum compression check across ALL basis states & split cups for N = 8, 12, 16 (232,302 entries):
+    # Pi_{V_0} Sigma_A rho(sigma_{2j+1}) Sigma_A^dag Pi_{V_0} == [R_tau + (R_0 - R_tau) t^2] Pi_{V_0}
+    b10_t = z10_mul(t_z, b10)
+    r0_inv = z10_pow(4)
+    rt_inv = z10_pow(-3)
+    check(z10_mul(r0_z, r0_inv) == (1, 0, 0, 0) and z10_mul(rt_z, rt_inv) == (1, 0, 0, 0), "exact inverse R_0, R_tau in Z[zeta_10]")
+    b00_inv = z10_add(z10_mul(t2_z, r0_inv), z10_mul(t_z, rt_inv))
+    b10_inv = z10_mul(t_z, z10_sub(r0_inv, rt_inv))
+    b10_inv_t = z10_mul(t_z, b10_inv)
+    b11_inv = z10_add(z10_mul(t_z, r0_inv), z10_mul(t2_z, rt_inv))
+    target_diag_z10 = z10_add(rt_z, z10_mul(z10_sub(r0_z, rt_z), t2_z))
+    # Verify exact inlined linear-action formulas against z10_mul on all 4 basis elements of Z[zeta_10]
+    for e_vec in ((1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1)):
+        x0, x1, x2, x3 = e_vec
+        check((x3, -x0 - x3, -x1 + x3, -x2 - x3) == z10_mul(r0_z, e_vec), "inlined r0 matches z10_mul")
+        check((-x1 - x2, x1 - x3, -x1, x0 + x1) == z10_mul(rt_z, e_vec), "inlined rt matches z10_mul")
+        check((-x2, -x0 + x2 - x3, x0 - x1 - x2 + x3, x1 - x3) == z10_mul(b00, e_vec), "inlined b00 matches z10_mul")
+        check((x2 + x3, -x2, -x0 + x2, -x1 - x2) == z10_mul(b10, e_vec), "inlined b10 matches z10_mul")
+        check((x1, -x0 - x1 + x2, x0 - x2 + x3, -x0 - x3) == z10_mul(b10_t, e_vec), "inlined b10_t matches z10_mul")
+        check((-x1 + x3, x1 - x2 - x3, -x0 - x1 + x2, x0 - x2) == z10_mul(b11, e_vec), "inlined b11 matches z10_mul")
 
+    comp_entries_checked = 0
+    for n_str, exp_vac_dim in ((8, 4), (12, 25), (16, 169)):
+        vac_paths_full = tuple((0,) + p for p in _fib_paths(n_str, 0))
+        pidx = {p: idx for idx, p in enumerate(vac_paths_full)}
+        dim_f = len(vac_paths_full)
+        vac_idxs = tuple(idx for idx, p in enumerate(vac_paths_full) if p[n_str // 2] == 0)
+        check(len(vac_idxs) == exp_vac_dim, f"B_{n_str} routed-vacuum dim == {exp_vac_dim}")
+
+        gtab = {}
+        for gv in range(1, n_str):
+            s_r0, s_rt, pairs_g = [], [], []
+            seen_g = set()
+            for idx_p, p in enumerate(vac_paths_full):
+                if idx_p in seen_g:
+                    continue
+                lc, rc = p[gv - 1], p[gv + 1]
+                if lc == 0 and rc == 0:
+                    s_r0.append(idx_p)
+                elif lc == 0 or rc == 0:
+                    s_rt.append(idx_p)
+                else:
+                    i0 = pidx[p[:gv] + (0,) + p[gv + 1:]]
+                    i1 = pidx[p[:gv] + (1,) + p[gv + 1:]]
+                    seen_g.add(i0)
+                    seen_g.add(i1)
+                    pairs_g.append((i0, i1))
+            gtab[gv] = (tuple(s_r0), tuple(s_rt), tuple(pairs_g))
+
+        def apply_fwd_dense(va, vb, tab):
+            s_r0, s_rt, pairs_g = tab
+            na = [z0] * dim_f
+            nb = [z0] * dim_f
+            for idx_s in s_r0:
+                x0, x1, x2, x3 = va[idx_s]
+                if x0 or x1 or x2 or x3:
+                    na[idx_s] = (x3, -x0 - x3, -x1 + x3, -x2 - x3)
+                x0, x1, x2, x3 = vb[idx_s]
+                if x0 or x1 or x2 or x3:
+                    nb[idx_s] = (x3, -x0 - x3, -x1 + x3, -x2 - x3)
+            for idx_s in s_rt:
+                x0, x1, x2, x3 = va[idx_s]
+                if x0 or x1 or x2 or x3:
+                    na[idx_s] = (-x1 - x2, x1 - x3, -x1, x0 + x1)
+                x0, x1, x2, x3 = vb[idx_s]
+                if x0 or x1 or x2 or x3:
+                    nb[idx_s] = (-x1 - x2, x1 - x3, -x1, x0 + x1)
+            for i0, i1 in pairs_g:
+                a0, a1, a2, a3 = va[i0]
+                b0, b1, b2, b3 = vb[i0]
+                c0, c1, c2, c3 = va[i1]
+                d0, d1, d2, d3 = vb[i1]
+                na[i0] = (-a2 + d1, -a0 + a2 - a3 - d0 - d1 + d2, a0 - a1 - a2 + a3 + d0 - d2 + d3, a1 - a3 - d0 - d3)
+                nb[i0] = (-b2 + c2 + c3, -b0 + b2 - b3 - c2, b0 - b1 - b2 + b3 - c0 + c2, b1 - b3 - c1 - c2)
+                na[i1] = (-c1 + c3 + b1, c1 - c2 - c3 - b0 - b1 + b2, -c0 - c1 + c2 + b0 - b2 + b3, c0 - c2 - b0 - b3)
+                nb[i1] = (-d1 + d3 + a2 + a3, d1 - d2 - d3 - a2, -d0 - d1 + d2 - a0 + a2, d0 - d2 - a1 - a2)
+            return na, nb
+
+        def apply_inv_dense(va, vb, tab):
+            s_r0, s_rt, pairs_g = tab
+            na = [z0] * dim_f
+            nb = [z0] * dim_f
+            for idx_s in s_r0:
+                if va[idx_s] != z0:
+                    na[idx_s] = z10_mul(r0_inv, va[idx_s])
+                if vb[idx_s] != z0:
+                    nb[idx_s] = z10_mul(r0_inv, vb[idx_s])
+            for idx_s in s_rt:
+                if va[idx_s] != z0:
+                    na[idx_s] = z10_mul(rt_inv, va[idx_s])
+                if vb[idx_s] != z0:
+                    nb[idx_s] = z10_mul(rt_inv, vb[idx_s])
+            for i0, i1 in pairs_g:
+                a0, b0 = va[i0], vb[i0]
+                a1, b1 = va[i1], vb[i1]
+                ra0 = z10_mul(b00_inv, a0) if a0 != z0 else z0
+                if b1 != z0:
+                    ra0 = z10_add(ra0, z10_mul(b10_inv_t, b1))
+                rb0 = z10_mul(b00_inv, b0) if b0 != z0 else z0
+                if a1 != z0:
+                    rb0 = z10_add(rb0, z10_mul(b10_inv, a1))
+                ra1 = z10_mul(b11_inv, a1) if a1 != z0 else z0
+                if b0 != z0:
+                    ra1 = z10_add(ra1, z10_mul(b10_inv_t, b0))
+                rb1 = z10_mul(b11_inv, b1) if b1 != z0 else z0
+                if a0 != z0:
+                    rb1 = z10_add(rb1, z10_mul(b10_inv, a0))
+                na[i0], nb[i0], na[i1], nb[i1] = ra0, rb0, ra1, rb1
+            return na, nb
+
+        alt_mask = sum(1 << i for i in range(0, n_str, 2))
+        sigma_a = stable_shuffle(n_str, alt_mask)
+        sigma_a_inv_rev = tuple(reversed(sigma_a))
+        vs_basis = []
+        for idx_v in vac_idxs:
+            va = [z0] * dim_f
+            vb = [z0] * dim_f
+            va[idx_v] = (1, 0, 0, 0)
+            for gv in sigma_a_inv_rev:
+                va, vb = apply_inv_dense(va, vb, gtab[gv])
+            vs_basis.append((va, vb))
+
+        for cup_j in range(n_str // 2):
+            tab_cup = gtab[2 * cup_j + 1]
+            for col_i, (va0, vb0) in enumerate(vs_basis):
+                va, vb = apply_fwd_dense(va0, vb0, tab_cup)
+                for gv in sigma_a:
+                    va, vb = apply_fwd_dense(va, vb, gtab[gv])
+                for row_i, r_idx in enumerate(vac_idxs):
+                    exp_a = target_diag_z10 if row_i == col_i else z0
+                    check(va[r_idx] == exp_a and vb[r_idx] == z0, f"B_{n_str} cup {cup_j} compression entry ({row_i},{col_i})")
+                    comp_entries_checked += 1
+    check(comp_entries_checked == 232_302, "all 232,302 routed-vacuum compression entries certified")
+
+    # (b) Exact number-field equality phi*t == 1 and explicitly constructed normalized witnesses
+    check(_q5_mul(_Q5_PHI, _Q5_T) == _Q5_ONE, "exact number-field identity phi * t == 1 in Q(sqrt(t))")
+
+    def verify_sector_witness(w0_sq, wt_sq, label):
+        check(sum(w0_sq, Fraction(0, 1)) + sum(wt_sq, Fraction(0, 1)) == Fraction(1, 1), f"{label}: unit norm")
+        check(all(w > 0 for w in w0_sq) and all(w > 0 for w in wt_sq), f"{label}: strictly positive Schmidt weights")
+        r0_w, rt_w = len(w0_sq), len(wt_sq)
+        g0_max = _q5_from_frac(max(w0_sq)) if w0_sq else _Q5_ZERO
+        gt_max_wt = _q5_scale_frac(max(wt_sq), _Q5_T) if wt_sq else _Q5_ZERO
+        lam_w = g0_max if _q5_sign(_q5_sub(g0_max, gt_max_wt)) >= 0 else gt_max_wt
+        unweighted_rhs = _q5_scale_frac(Fraction(r0_w + rt_w, 1), lam_w)
+        weighted_rhs = _q5_mul(_q5_add(_q5_from_frac(Fraction(r0_w, 1)), _q5_scale_frac(Fraction(rt_w, 1), _Q5_PHI)), lam_w)
+        check(_q5_sign(_q5_sub(_Q5_ONE, unweighted_rhs)) > 0, f"{label}: self-fidelity F_A=1 > (r_0+r_tau)*Lambda_A")
+        check(_q5_sign(_q5_sub(weighted_rhs, _Q5_ONE)) >= 0, f"{label}: self-fidelity obeys (r_0+phi*r_tau)*Lambda_A >= 1")
+        return lam_w, weighted_rhs
+
+    lam_r1, wt_r1 = verify_sector_witness((), (Fraction(1, 1),), "rank-1 tau-sector")
+    check(lam_r1 == _Q5_T and wt_r1 == _Q5_ONE, "rank-1 tau-sector attains exact equality 1 == phi * t")
+    lam_r5, wt_r5 = verify_sector_witness((), (Fraction(1, 5),) * 5, "flat rank-5 tau-sector")
+    check(lam_r5 == _q5_scale_frac(Fraction(1, 5), _Q5_T) and wt_r5 == _Q5_ONE, "flat rank-5 tau-sector exact equality")
+    lam_mix, wt_mix = verify_sector_witness(
+        (Fraction(1, 8), Fraction(1, 8)),
+        (Fraction(1, 4), Fraction(1, 4), Fraction(1, 4)),
+        "explicit normalized mixed tau-dominated witness",
+    )
+    check(lam_mix == _q5_scale_frac(Fraction(1, 4), _Q5_T), "mixed witness derives exact Lambda_A == t/4 > 1/8")
+
+    # (c) Unbounded-valence star-tensor K_{1,20} (treewidth 1, minimum leaf-subset cut min(|A|, N-|A|))
+    phi_hi = Fraction(89, 55)
     e_star = tuple((0, lv) for lv in range(1, 21))
     adj = {v: set() for v in range(21)}
     for u, v in e_star:
@@ -2277,18 +2671,21 @@ def run_check_10_three_counterexamples():
                 adj[nbrs[i]].add(nbrs[j])
                 adj[nbrs[j]].add(nbrs[i])
         rem.remove(v_pick)
-    cut_star = sum(1 for u, v in e_star if (u in ({0} | set(range(1, 11)))) != (v in ({0} | set(range(1, 11)))))
-    check(tw_star == 1 and cut_star == 10 and Fraction(2 ** 10, 1) > (Fraction(1, 1) / phi_hi) * (Fraction(10, 9) ** 10), "K_{1,20} tw==1, cut==10")
+    # Check minimum separator size min(|A|, 20-|A|) for every leaf-subset size |A| = 1..19
+    for s_leaf in range(1, 20):
+        leaf_a = set(range(1, s_leaf + 1))
+        cut_hub_in_a = sum(1 for u, v in e_star if (u in (leaf_a | {0})) != (v in (leaf_a | {0})))
+        cut_hub_in_b = sum(1 for u, v in e_star if (u in leaf_a) != (v in leaf_a))
+        check(min(cut_hub_in_a, cut_hub_in_b) == min(s_leaf, 20 - s_leaf), f"K_{{1,20}} min cut == min(|A|,20-|A|) at |A|={s_leaf}")
+    check(tw_star == 1 and Fraction(2 ** 10, 1) > (Fraction(1, 1) / phi_hi) * (Fraction(10, 9) ** 10), "K_{1,20} tw==1, balanced cut==10")
 
-    for n_l, exp_amp0 in ((2, 11), (3, 53), (4, 19), (5, -92), (6, -182)):
+    def contract_star_seq(center_tbl, leaves_mats, n_l):
         tbl_len = 1 << n_l
-        gen_center = tuple(((mask * 7 + 3) % 11) - 5 for mask in range(tbl_len))
-        gen_leaves = tuple(((1 + (k % 3), 2 - (k & 1)), (-1 + (k & 1), 1 + ((k + 1) % 3))) for k in range(n_l))
-        cur = list(gen_center)
+        cur = list(center_tbl)
         for axis in range(n_l):
             bit = 1 << axis
-            m00, m01 = gen_leaves[axis][0]
-            m10, m11 = gen_leaves[axis][1]
+            m00, m01 = leaves_mats[axis][0]
+            m10, m11 = leaves_mats[axis][1]
             nxt = [0] * tbl_len
             for mask in range(tbl_len):
                 if (mask & bit) == 0:
@@ -2296,23 +2693,48 @@ def run_check_10_three_counterexamples():
                     nxt[mask] = m00 * c0 + m01 * c1
                     nxt[mask | bit] = m10 * c0 + m11 * c1
             cur = nxt
+        return cur
+
+    def contract_star_direct(center_tbl, leaves_mats, n_l):
+        tbl_len = 1 << n_l
         direct = []
         for out_mask in range(tbl_len):
             acc = 0
             for bond_mask in range(tbl_len):
-                term = gen_center[bond_mask]
+                term = center_tbl[bond_mask]
                 if term == 0:
                     continue
                 for axis in range(n_l):
-                    term *= gen_leaves[axis][(out_mask >> axis) & 1][(bond_mask >> axis) & 1]
+                    term *= leaves_mats[axis][(out_mask >> axis) & 1][(bond_mask >> axis) & 1]
                 acc += term
             direct.append(acc)
+        return direct
+
+    for n_l, exp_amp0 in ((2, 11), (3, 53), (4, 19), (5, -92), (6, -182)):
+        tbl_len = 1 << n_l
+        gen_center = tuple(((mask * 7 + 3) % 11) - 5 for mask in range(tbl_len))
+        # Explicit identity-leaf star test (including binary-encoded Fibonacci fusion-path state in V_{n_l, 0})
+        id_leaves = tuple((((1, 0), (0, 1))) for _ in range(n_l))
+        check(contract_star_seq(gen_center, id_leaves, n_l) == list(gen_center), f"identity-leaf star reproduces arbitrary 2^{n_l} table")
+        fib_tbl = [0] * tbl_len
+        for idx_fp, fp in enumerate(_fib_paths(n_l, 0)):
+            mask_fp = sum(bit_v << pos for pos, bit_v in enumerate(fp))
+            fib_tbl[mask_fp] = idx_fp + 1
+        check(
+            contract_star_seq(fib_tbl, id_leaves, n_l) == fib_tbl and contract_star_direct(fib_tbl, id_leaves, n_l) == fib_tbl,
+            f"identity-leaf star reproduces binary-encoded Fibonacci V_{{{n_l},0}} state",
+        )
+        # Non-identity leaf contraction cross-check
+        gen_leaves = tuple(((1 + (k % 3), 2 - (k & 1)), (-1 + (k & 1), 1 + ((k + 1) % 3))) for k in range(n_l))
+        cur = contract_star_seq(gen_center, gen_leaves, n_l)
+        direct = contract_star_direct(gen_center, gen_leaves, n_l)
         check(cur == direct and cur[0] == exp_amp0, f"star contraction n={n_l} matches direct sum (amp0={exp_amp0})")
-    return "(a) B_8,B_12,B_16 t^2!=t^4; (b) tau rank-1/5/mixed unweighted refutations; (c) K_{1,20} tw=1 & n=2..6 contractions"
+    return "(a) B_8,B_12,B_16 t^2!=t^4 & 232,302 compression entries; (b) Q(sqrt(t)) normalized witnesses; (c) K_{1,20} & id/non-id star contractions"
 
 
 def main():
     _bootstrap_check_guard()
+    _run_defensive_negative_tests()
     t0 = time.monotonic_ns()
     suite = (
         ("Check 01 [Thm 1a FLW-free SU generation]", run_check_1_flw_free_generation),
@@ -2320,11 +2742,11 @@ def main():
         ("Check 03 [Lem 1 64-case recoupling & Stirling]", run_check_3_recoupling_and_stirling),
         ("Check 04 [Thm 2 Overlap (O_k) & k=3 LDL^T]", run_check_4_overlap_ok_and_finite_synthesis),
         ("Check 05 [Thm 3a Z[u] base gap bound]", run_check_5_algebraic_integer_base_gap),
-        ("Check 06 [Thm 3b Block pairs & Halmos gap]", run_check_6_block_partitions_and_halmos),
-        ("Check 07 [Thm 4 Theta(N^2) mixing & PT moments]", run_check_7_quadratic_mixing_and_porter_thomas),
+        ("Check 06 [Thm 3b & Cor 1 Halmos & brickwork DL]", run_check_6_block_partitions_and_halmos),
+        ("Check 07 [Thm 4 Mixing, obstruction & PT]", run_check_7_quadratic_mixing_and_porter_thomas),
         ("Check 08 [Thm 5ab All-cut contraction budgets]", run_check_8_allcut_contraction_budgets),
         ("Check 09 [Thm 5c Weighted separators & arch]", run_check_9_weighted_separators_and_architectures),
-        ("Check 10 [Prop 1 Three sharp counterexamples]", run_check_10_three_counterexamples),
+        ("Check 10 [Prop 1 Three targeted counterexamples]", run_check_10_three_counterexamples),
     )
     for label, fn in suite:
         ts = time.monotonic_ns()
@@ -2332,7 +2754,7 @@ def main():
         dt = time.monotonic_ns() - ts
         print(f"PASS {label} ({_format_elapsed_ns(dt)}): {summary}")
     total_ns = time.monotonic_ns() - t0
-    print(f"ALL 10/10 CHECKS PASSED ({_CHECK_COUNT} exact assertions, total {_format_elapsed_ns(total_ns)}, zero floats).")
+    print(f"ALL 10/10 CHECKS PASSED ({_CHECK_COUNT} exact check invocations, total {_format_elapsed_ns(total_ns)}, zero floats).")
 
 
 if __name__ == "__main__":

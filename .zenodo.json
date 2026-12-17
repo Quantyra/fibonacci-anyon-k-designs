@@ -1,8 +1,8 @@
 {
-  "title": "Constant-Gap Fibonacci Anyon Unitary k-Designs in Quadratic Depth Without Projective-Density Imports and All-Cut Tensor-Network Obstructions",
+  "title": "Constant-Gap Charge-Preserving Fibonacci Anyon k-Designs in Quadratic Sequential Length Without Projective-Density Imports and All-Cut Tensor-Network Obstructions",
   "upload_type": "publication",
   "publication_type": "preprint",
-  "description": "<p>We construct approximate unitary k-designs on the non-tensor-product N-strand Fibonacci anyon fusion space H_N = V_{N,0} + V_{N,tau} (dim V_{N,0} = F_{N-1}, dim V_{N,tau} = F_N) with a uniform N-independent physical spectral gap Omega_k(1) and sharp quadratic sequential braid length Theta_{k,c}(N^2), completely avoiding external Freedman-Larsen-Wang (FLW) projective-density imports. Working over Z[u]/(u^4+u^2-1) (u = phi^{-1/2}), we give an elementary self-contained proof that the squared-braid subgroup Gamma_M generates a dense subgroup of SU(F_{M-1}) x SU(F_M) for every M >= 4 via a B_3 Galois-conjugate trace criterion, an 8-dimensional su(3) Lie closure on V_{4,tau}, and an inductive M >= 5 block double commutator, and prove the exact Cassini determinant resonance threshold ker H_M^{(k)} = im P_M^{(k)} iff k < 5 F_{M-1} F_M (30 on B_4, 75 > 64 on B_5). We prove a factorial-free general-k overlapping-interval bound ||P_{AB}^{(k)} P_{BC}^{(k)} - P_{ABC}^{(k)}||_op < 10^{-3} for |A|,|B|,|C| >= m_0(k) = min{m >= 6 : F_{m-1} >= 2^{12} k^2} via a 64-case weighted recoupling identity, a formal orthogonal-label synthesis map T, and Weierstrass-Gershgorin permutation Gram bounds. Combining exact Z[u] integrality and non-real Galois-embedding bounds (||sigma(F)||_F^2 = 2 phi^3 < 9 with embedding-invariant rank and no binomial factor) gives an explicit (though astronomically conservative) base gap Delta_*(k) >= B_*^{-4 d_*}, which overlapping block pairs and Halmos's anticommutator bound (K^2 >= (499/500) K) lift to gap(H_N^{(k)}) >= (499/1000) Delta_*(k) = Omega_k(1), collapsing recursive-bisection O_k(N^8) mixing to sharp Theta_{k,c}(N^2) sequential length. At k = 64 and error e^{-64N}, this certifies fixed-order Porter-Thomas moments (j <= 64), Paley-Zygmund anti-concentration (Pr[Z >= 1/2] >= 1/8 - o(1)), and simultaneous exponential entanglement contraction Lambda_A(W_N) < (9/10)^{min(|A|, N-|A|)} across all 2^N - 2 cuts, forcing restored sector-weighted (phi C) tensor-network bond-dimension lower bounds across MPS, bounded-degree TTN, 1D MERA, 2D PEPS, and d-grids, paired explicitly with three sharp counterexamples: joint split-cup compression failure (t^2 != t^4), unweighted tau-sector rank-1 refutation (F_A = 1 > phi^{-1}), and unbounded-valence treewidth-1 star tensors.</p><p>Ordinary BPP versus BQP remains strictly open. Nothing here proves unconditional classical simulation or circuit lower bounds against arbitrary BPP algorithms. This is an informal AI-assisted mathematical preprint with 100% zero-float pure-stdlib Python checks, not Lean certification or human peer review.</p>",
+  "description": "<p>We construct approximate charge-preserving (two-sector product-Haar) unitary k-designs for G_N = U(F_{N-1}) x U(F_N) on the non-tensor-product N-strand Fibonacci anyon fusion space H_N = V_{N,0} + V_{N,tau} (dim V_{N,0} = F_{N-1}, dim V_{N,tau} = F_N) in the k-th moment operator norm, with a uniform N-independent physical spectral gap Delta(H_N^{(k)}) = Omega_k(1), sharp quadratic sequential braid length Theta_{k,c}(N^2) at error e^{-cN}, and O_k(log(1/epsilon)) parallel brickwork depth, without importing Freedman-Larsen-Wang (FLW) projective-density theorems. Restricting to either irreducible fusion sector V_{N,0} or V_{N,tau} yields an ordinary approximate unitary k-design on U(V_{N,c}), whereas full-space U(F_{N-1}+F_N) designs are unconditionally obstructed at the first moment by X = Pi_0/F_{N-1} - Pi_tau/F_N. Working over Z[u]/(u^4+u^2-1) (u = phi^{-1/2}), we prove by elementary arguments that the squared-braid subgroup Gamma_M has closure identity component overline{rho(Gamma_M)}^o = SU(F_{M-1}) x SU(F_M) for every M >= 4 and establish the exact Cassini determinant resonance threshold ker H_M^{(k)} = im P_M^{(k)} iff k < 5 F_{M-1} F_M (30 on B_4, 75 > 64 on B_5). Using a 64-case weighted recoupling identity, a colored Schur-Weyl spanning lemma, and a bijective formal orthogonal-label synthesis map T, we prove ||P_{AB}^{(k)} P_{BC}^{(k)} - P_{ABC}^{(k)}||_op < 10^{-3} for |A|,|B|,|C| >= m_0(k) = min{m >= 6 : F_{m-1} >= 2^{12} k^2}. Exact Z[u] integrality and non-real Galois-embedding bounds yield an explicit (though astronomically conservative) base gap Delta_*(k) >= B_*^{-4 d_*}, which overlapping block pairs and Halmos's anticommutator bound lift to Delta(H_N^{(k)}) >= (499/1000) Delta_*(k) = Omega_k(1), giving Theta_{k,c}(N^2) sequential mixing and O_k(log(1/epsilon)) alternating brickwork depth via the detectability lemma. At k = 64, N >= 38, and error e^{-64N}, this certifies fixed-order Porter-Thomas moments (j <= 64), finite-N Paley-Zygmund anti-concentration (Pr[Z >= 1/2] >= 1/8 - o(1)), and simultaneous exponential entanglement contraction Lambda_A(W_N) < (9/10)^{min(|A|, N-|A|)} across all 2^N - 2 cuts, forcing restored sector-weighted (phi C) bond-dimension lower bounds across contiguous 1D MPS and across bounded-degree TTN, 1D MERA, 2D PEPS, and d-grids under a constructive routed-factorization hypothesis, paired explicitly with three targeted counterexamples: joint split-cup compression failure (t^2 != t^4, with all 232,302 routed-vacuum compression entries certified), normalized unweighted tau-sector refutations (F_A = 1 > phi^{-1}), and unbounded-valence treewidth-1 star tensors.</p><p>Ordinary BPP versus BQP remains strictly open. Nothing here proves unconditional classical simulation or circuit lower bounds against arbitrary BPP algorithms or full-space U(F_{N-1}+F_N) unitary designs. This is an informal AI-assisted mathematical preprint with 100% zero-float pure-stdlib Python checks, not Lean certification or human peer review.</p>",
   "creators": [
     {
       "name": "Fredriksen, Daniel",
@@ -14,10 +14,11 @@
   "version": "1.0.0",
   "keywords": [
     "Fibonacci anyons",
-    "unitary k-designs",
+    "charge-preserving unitary k-designs",
     "spectral gap",
     "braid group representations",
     "Halmos two-subspace theorem",
+    "detectability lemma",
     "Porter-Thomas anti-concentration",
     "tensor-network lower bounds"
   ],
@@ -48,12 +49,27 @@
       "relation": "references"
     },
     {
+      "identifier": "10.48550/arXiv.1602.01210",
+      "scheme": "doi",
+      "relation": "references"
+    },
+    {
+      "identifier": "10.48550/arXiv.1711.00686",
+      "scheme": "doi",
+      "relation": "references"
+    },
+    {
       "identifier": "10.48550/arXiv.1809.06957",
       "scheme": "doi",
       "relation": "references"
     },
     {
       "identifier": "10.48550/arXiv.2407.07754",
+      "scheme": "doi",
+      "relation": "references"
+    },
+    {
+      "identifier": "10.48550/arXiv.2408.14463",
       "scheme": "doi",
       "relation": "references"
     },

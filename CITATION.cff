@@ -1,6 +1,6 @@
 cff-version: "1.2.0"
 message: "Please cite this informal preprint when using these results. Ordinary BPP versus BQP remains strictly open; not Lean-certified or peer-reviewed."
-title: "Constant-Gap Fibonacci Anyon Unitary k-Designs in Quadratic Depth Without Projective-Density Imports and All-Cut Tensor-Network Obstructions"
+title: "Constant-Gap Charge-Preserving Fibonacci Anyon k-Designs in Quadratic Sequential Length Without Projective-Density Imports and All-Cut Tensor-Network Obstructions"
 authors:
   - family-names: Fredriksen
     given-names: Daniel
@@ -14,7 +14,7 @@ date-released: "2026-12-17"
 
 preferred-citation:
   type: unpublished
-  title: "Constant-Gap Fibonacci Anyon Unitary k-Designs in Quadratic Depth Without Projective-Density Imports and All-Cut Tensor-Network Obstructions"
+  title: "Constant-Gap Charge-Preserving Fibonacci Anyon k-Designs in Quadratic Sequential Length Without Projective-Density Imports and All-Cut Tensor-Network Obstructions"
   authors:
     - family-names: Fredriksen
       given-names: Daniel
