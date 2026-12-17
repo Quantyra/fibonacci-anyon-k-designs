@@ -2032,7 +2032,8 @@ def run_check_5_algebraic_integer_base_gap():
         sig_cr_b = (p0 - q0, 0, -q0, 0, 1)
         abs_sig_cr_b = sig_cr_b if _q5_sign(sig_cr_b) >= 0 else _q5_sub(_Q5_ZERO, sig_cr_b)
         b_pow_r = _q5_from_frac(Fraction(b4_bound ** rk_b, 1))
-        check(_q5_sign(_q5_sub(b_pow_r, cr_b)) >= 0 and _q5_sign(_q5_sub(b_pow_r, abs_sig_cr_b)) >= 0, f"B_4 block {sec_key} |sigma(c_r)| <= B_4^r")
+        check(_q5_sign(cr_b) > 0, f"B_4 block {sec_key} physical c_r > 0")
+        check(_q5_sign(_q5_sub(b_pow_r, cr_b)) >= 0 and _q5_sign(_q5_sub(b_pow_r, abs_sig_cr_b)) >= 0, f"B_4 block {sec_key} 0 < c_r <= B_4^r and |sigma(c_r)| <= B_4^r")
         cr_total = _q5_mul(cr_total, cr_b)
         total_rk += rk_b
     check(total_rk == 23 and cr_total[1] == 0 and cr_total[3] == 0 and cr_total[4] == 1, "B_4 H_4^(1) total rank == 23, c_23 in Z[t] \\ {0}")
@@ -2043,7 +2044,8 @@ def run_check_5_algebraic_integer_base_gap():
     sig_cr_tot = (p_tot - q_tot, 0, -q_tot, 0, 1)
     abs_sig_cr_tot = sig_cr_tot if _q5_sign(sig_cr_tot) >= 0 else _q5_sub(_Q5_ZERO, sig_cr_tot)
     b4_pow_23 = _q5_from_frac(Fraction(b4_bound ** 23, 1))
-    check(_q5_sign(_q5_sub(b4_pow_23, cr_total)) >= 0 and _q5_sign(_q5_sub(b4_pow_23, abs_sig_cr_tot)) >= 0, "B_4 H_4^(1) |sigma(c_23)| <= B_4^23")
+    check(_q5_sign(cr_total) > 0, "B_4 H_4^(1) physical c_23 > 0")
+    check(_q5_sign(_q5_sub(b4_pow_23, cr_total)) >= 0 and _q5_sign(_q5_sub(b4_pow_23, abs_sig_cr_tot)) >= 0, "B_4 H_4^(1) 0 < c_23 <= B_4^23 and |sigma(c_23)| <= B_4^23")
 
     # Parameter bookkeeping across all 224 (k, M) base-block sizes (using dynamic _m0_of_k)
     fibs = _fib_list(120)
