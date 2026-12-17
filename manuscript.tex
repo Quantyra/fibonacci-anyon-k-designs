@@ -1,0 +1,583 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage[hmargin=0.88in,vmargin=0.84in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs,microtype}
+\emergencystretch=1.5em
+\usepackage[hidelinks]{hyperref}
+\hypersetup{
+  pdftitle={Constant-Gap Fibonacci Anyon Unitary k-Designs in Quadratic Depth Without Projective-Density Imports and All-Cut Tensor-Network Obstructions},
+  pdfauthor={Daniel Fredriksen}
+}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{proposition}{Proposition}
+\newtheorem{corollary}{Corollary}
+\newtheorem{remark}{Remark}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\ket}[1]{\lvert #1\rangle}
+\newcommand{\bra}[1]{\langle #1\rvert}
+\newcommand{\braket}[2]{\langle #1\vert #2\rangle}
+\newcommand{\Tr}{\operatorname{Tr}}
+\newcommand{\rk}{\operatorname{rank}}
+\newcommand{\im}{\operatorname{im}}
+\newcommand{\gap}{\operatorname{gap}}
+\newcommand{\vecop}{\operatorname{vec}}
+\newcommand{\SU}{\mathrm{SU}}
+\newcommand{\U}{\mathrm{U}}
+\newcommand{\PU}{\mathrm{PU}}
+\newcommand{\BPP}{\mathrm{BPP}}
+\newcommand{\BQP}{\mathrm{BQP}}
+\newcommand{\qdim}{\mathfrak{d}}
+
+\title{\vspace{-0.32in}Constant-Gap Fibonacci Anyon Unitary $k$-Designs in Quadratic\\Depth Without Projective-Density Imports and All-Cut\\Tensor-Network Obstructions}
+\author{Daniel Fredriksen\\{\small Quantyra Inc.}\\
+{\small\href{https://orcid.org/0009-0002-9123-7435}{ORCID 0009-0002-9123-7435}}}
+\date{December 17, 2026}
+
+\begin{document}
+\maketitle
+\vspace{-0.45\baselineskip}
+
+\begin{abstract}
+We construct approximate unitary $k$-designs on the non-tensor-product $N$-strand Fibonacci anyon fusion space $\mathcal{H}_N = V_{N,0} \oplus V_{N,\tau}$ ($\dim V_{N,0} = F_{N-1}$, $\dim V_{N,\tau} = F_N$) with a uniform $N$-independent spectral gap $\Omega_k(1)$ and sharp quadratic sequential braid length $\Theta_{k,c}(N^2)$, completely avoiding external Freedman--Larsen--Wang (FLW) projective-density imports. First, working over the algebraic-integer ring $\Z[u]/(u^4+u^2-1)$ ($u = \phi^{-1/2}$), we give an elementary self-contained proof that the pure-braid subgroup $\Gamma_M = \langle \sigma_1^2,\dots,\sigma_{M-1}^2\rangle \le B_M$ satisfies $\overline{\rho(\Gamma_M)}^\circ = \SU(F_{M-1}) \times \SU(F_M)$ for every $M \ge 4$ via a $B_3$ Galois-conjugate trace criterion, an exact $8$-dimensional real $\mathfrak{su}(3)$ Lie closure on $V_{4,\tau}$, and an inductive $M \ge 5$ block double commutator, and we establish the exact Cassini determinant resonance threshold $\ker H_M^{(k)} = \im P_M^{(k)} \iff k < 5 F_{M-1} F_M$ ($30$ on $B_4$, $75 > 64$ on $B_5$). Second, we prove a factorial-free general-$k$ overlapping-interval bound $\|P_{AB}^{(k)} P_{BC}^{(k)} - P_{ABC}^{(k)}\|_{\mathrm{op}} < 10^{-3}$ for $|A|,|B|,|C| \ge m_0(k) = \min\{m \ge 6 : F_{m-1} \ge 2^{12} k^2\}$ using a $64$-case weighted recoupling identity, a formal orthogonal-label synthesis map $T$ ($T^\dagger T = G_A \otimes G_B \otimes G_C$), Weierstrass--Gershgorin permutation Gram bounds, and Courant--Fischer perturbation. Third, combining exact $\Z[u]$ integrality and non-real Galois-embedding norm bounds ($\|\sigma(F)\|_F^2 = 2\phi^3 < 9 < 16$ with embedding-invariant rank and no $\binom{d}{r}$ loss) yields an explicit (though astronomically conservative) unconditional base gap $\Delta_*(k) \ge B_*^{-4 d_*}$, which an overlapping block-pair partition and Halmos anticommutator bound ($K^2 \succeq \frac{499}{500} K$) lift to the uniform physical spectral gap $\gap(H_N^{(k)}) \ge \frac{499}{1000}\Delta_*(k) = \Omega_k(1)$---a six-power collapse from recursive-bisection mixing $O_k(N^8)$ down to sharp sequential mixing $L_{\mathrm{sequential}}(e^{-cN}) = \Theta_{k,c}(N^2)$. Fourth, at $k = 64$ and error $e^{-64N}$, this yields fixed-order Porter--Thomas moment matching ($1 \le j \le 64$), Paley--Zygmund anti-concentration ($\Pr[Z \ge 1/2] \ge 1/8 - o(1)$), and simultaneous exponential entanglement contraction $\Lambda_A(W_N) < (9/10)^{\min(|A|, N-|A|)}$ across all $2^N - 2$ nontrivial cuts, forcing restored sector-weighted ($\phi C$) bond-dimension lower bounds of $2^{\Omega(N)}$ for MPS and bounded-degree TTN, $2^{\Omega(N/\log N)}$ for 1D MERA, $2^{\Omega(\sqrt{N})}$ for 2D PEPS, and $2^{\Omega(N^{1/d})}$ for $d$-dimensional grids, paired explicitly with three sharp counterexamples: (a)~joint split-cup compression failure ($t^2 \neq t^4$), (b)~unweighted $\tau$-sector rank-$1$ refutation ($F_A = 1 > \phi^{-1}$), and (c)~unbounded-valence treewidth-$1$ star tensors. All finite algebraic, matrix, Gram, Stirling, $LDL^\top$, separator, and counterexample checks are verified in $100\%$ zero-float pure-stdlib Python (\texttt{verify.py}). This is an informal AI-assisted mathematical preprint with executable checks, not Lean formalization or human peer review; ordinary $\BPP$ versus $\BQP$ remains strictly open.
+\end{abstract}
+
+\section{Introduction, Fibonacci Fusion Space, and Overview}
+
+Local random quantum circuits on qubit tensor-product spaces $(\C^2)^{\otimes n}$ are known to generate approximate unitary $t$-designs in polynomial size~\cite{bhh16}, sublinear lattice depth~\cite{hm23}, and even logarithmic depth via patch gluing~\cite{shh25}. By contrast, topological quantum computation with Fibonacci anyons takes place inside a \emph{non-tensor-product} fusion Hilbert space $\mathcal{H}_N = V_{N,0} \oplus V_{N,\tau}$ whose irreducible total-charge sectors have Fibonacci dimensions $\dim V_{N,0} = F_{N-1}$ and $\dim V_{N,\tau} = F_N$ ($F_0 = 0, F_1 = 1, F_{n+1} = F_n + F_{n-1}$). Standard qubit $t$-design arguments cannot be imported verbatim: no local tensor-product factorization holds across arbitrary strand bipartitions, the braid representation couples two distinct total-charge sectors carrying nontrivial determinant phases, and classical universality theorems for Fibonacci braiding~\cite{flw02a,flw02b} establish topological density qualitatively without finite-depth mixing rates.
+
+In this paper, we establish a completely self-contained, elementary, FLW-free theory of fixed-order Fibonacci anyon unitary $k$-designs with a uniform constant physical spectral gap $\Omega_k(1)$, sharp quadratic sequential mixing $\Theta_{k,c}(N^2)$, fixed-order Porter--Thomas anti-concentration, and simultaneous all-$(2^N - 2)$-cut exponential entanglement contraction forcing sector-weighted tensor-network obstructions across every standard geometry.
+
+\subsection{Fibonacci Fusion Space, Algebraic-Integer Braid Representation, and Moment Operators}
+
+The Fibonacci fusion category has two simple objects (topological charges) $\{0, \tau\}$ with fusion rules $0 \otimes x = x \otimes 0 = x$ and $\tau \otimes \tau = 0 \oplus \tau$, encoded by fusion multiplicities $N_{ab}^c \in \{0, 1\}$ ($N_{ab}^c = 0$ if and only if $(a,b,c)$ contains exactly one $\tau$). Let
+\begin{equation}\label{eq:fib-constants}
+\phi := \frac{1+\sqrt{5}}{2}, \qquad
+t := \phi^{-1} = \frac{\sqrt{5}-1}{2} = \phi - 1, \qquad
+u := \sqrt{t} = \phi^{-1/2} > 0, \qquad
+\zeta := e^{2\pi i/5}.
+\end{equation}
+Then $t^2 = 1 - t$, $t = \zeta + \zeta^4$, and $u$ is a real algebraic unit with irreducible minimal polynomial $u^4 + u^2 - 1 = 0$ over $\Q$, generating the quartic number field $\Q(u) = \Q(\sqrt{t})$ and the algebraic-integer ring $\Z[u] \cong \Z[X]/(X^4+X^2-1)$. We write $\qdim_0 := 1$ and $\qdim_\tau := \phi$ for the Fibonacci \emph{quantum dimensions}, keeping them strictly distinct from the finite fusion-space dimensions $D_{X,0} := F_{|X|-1}$ and $D_{X,\tau} := F_{|X|}$ of any contiguous block $X$ of $|X| \ge 1$ Fibonacci $\tau$-anyons.
+
+For $N \ge 2$ strands of charge $\tau$, the orthonormal left-associated fusion-path basis of $\mathcal{H}_N = V_{N,0} \oplus V_{N,\tau}$ consists of charge sequences $\mathbf{c} = (c_1, c_2, \dots, c_N) \in \{0, \tau\}^N$ satisfying $c_1 = \tau$, $N_{c_{j-1}, \tau}^{c_j} = 1$ for $2 \le j \le N$ (equivalently, no two consecutive entries are both $0$), and total charge $c_N \in \{0, \tau\}$. Clearly $\dim V_{N,0} = F_{N-1}$, $\dim V_{N,\tau} = F_N$, and $\dim \mathcal{H}_N = F_{N-1} + F_N = F_{N+1}$.
+
+The nontrivial $2\times 2$ recoupling ($F$-move) matrix on three $\tau$-anyons fusing to total charge $\tau$ is
+\begin{equation}\label{eq:f-matrix}
+F := F^{\tau\tau\tau}_\tau = \begin{pmatrix} u^2 & u \\ u & -u^2 \end{pmatrix} \in M_2(\Z[u]), \qquad F^\top = F, \qquad F^2 = I_2,
+\end{equation}
+while every other admissible fusion channel has scalar $F^{abc}_h[x,y] = 1$ (and $0$ whenever any multiplicity $N_{ab}^x, N_{xc}^h, N_{bc}^y, N_{ay}^h$ vanishes). On a pair of $\tau$-anyons fusing to charge $c \in \{0, \tau\}$, the elementary half-twist eigenvalues are $R^{\tau\tau}_0 = \zeta_{10}^{-4} = e^{-4\pi i/5}$ and $R^{\tau\tau}_\tau = \zeta_{10}^3 = e^{3\pi i/5}$, so the \emph{squared} braid matrix $R^2 = \operatorname{diag}(\zeta, \zeta^3)$ has exact order $5$ ($\zeta_{10}^{-8} = \zeta$, $\zeta_{10}^6 = \zeta^3$). For each adjacent generator index $1 \le j \le N-1$, let $U_j \in M_{F_{N+1}}(\Z[u])$ be the real symmetric orthogonal local $F$-move transforming the left-associated path basis to the basis in which strands $(j, j+1)$ are fused first ($U_1 = I$, while for $j \ge 2$, $U_j$ acts as $F$ on every pair of paths with $(c_{j-1}, c_{j+1}) = (\tau, \tau)$ and as $1$ on all other paths). Then the unitary braid representation $\rho : B_N \to \U(V_{N,0}) \oplus \U(V_{N,\tau})$ is given by $\rho(\sigma_j) = U_j R_j U_j$, where $R_j$ is diagonal with entries $R^{\tau\tau}_0$ or $R^{\tau\tau}_\tau$ according to the local $(j, j+1)$ fusion charge.
+
+Let $\Gamma_N := \langle \sigma_1^2, \dots, \sigma_{N-1}^2 \rangle \le P_N \le B_N$ denote the subgroup generated by the squared adjacent braids. For every design order $k \ge 1$ and $1 \le j \le N-1$, define the order-$5$ cyclic twirl projector on $\mathrm{End}(\mathcal{H}_N^{\otimes k}) \cong \mathcal{H}_N^{\otimes k} \otimes (\mathcal{H}_N^*)^{\otimes k}$, the frustration-free physical Hamiltonian, the sequential single-step random-walk moment operator, and the exact two-sector product-Haar projector over $\U(F_{N-1}) \times \U(F_N)$:
+\begin{align}
+P_j^{(k)} &:= \frac{1}{5}\sum_{a=0}^4 \rho(\sigma_j^{2a})^{\otimes k} \otimes \overline{\rho(\sigma_j^{2a})}^{\otimes k}, \qquad
+H_N^{(k)} := \sum_{j=1}^{N-1} \bigl(I - P_j^{(k)}\bigr), \label{eq:ham-def}\\
+M_N^{(k)} &:= \frac{1}{N-1}\sum_{j=1}^{N-1} P_j^{(k)} = I - \frac{1}{N-1} H_N^{(k)}, \qquad
+P_N^{(k)} := \E_{U \sim \mathrm{Haar}(\U(F_{N-1}) \times \U(F_N))}\bigl[U^{\otimes k} \otimes \overline{U}^{\otimes k}\bigr]. \label{eq:walk-def}
+\end{align}
+Each step of the sequential random walk $M_N^{(k)}$ chooses an adjacent pair $j \in \{1,\dots,N-1\}$ uniformly and an exponent $a \in \{0,1,2,3,4\}$ uniformly and applies $\sigma_j^{2a}$ (word length at most $8$ elementary crossings). For any contiguous subinterval $J \subseteq [N]$ of length $|J| \ge 2$, we write $P_J^{(k)}$ for the product-Haar projector over $\U(V_{J,0}) \times \U(V_{J,\tau})$ acting on $J$ and trivially outside $J$, and $\gap(H) := \lambda_{\min}^+(H)$ for the smallest strictly positive eigenvalue of a nonzero positive semidefinite operator $H$.
+
+\subsection{Summary of Main Contributions}
+
+\begin{enumerate}\setlength{\itemsep}{2pt}
+\item \textbf{Elementary FLW-free Lie closure and Cassini resonance threshold (Theorem~\ref{thm:flw-free-cassini}):} Proves unconditionally without importing Freedman--Larsen--Wang~\cite{flw02a,flw02b} that $\overline{\rho(\Gamma_M)}^\circ = \SU(F_{M-1}) \times \SU(F_M)$ for all $M \ge 4$, and proves the exact phase-resonance threshold $\ker H_M^{(k)} = \im P_M^{(k)} \iff k < 5 F_{M-1} F_M$ ($30$ on $B_4$, $75 > 64$ on $B_5$).
+\item \textbf{Factorial-free general-$k$ overlap bound $(O_k)$ (Lemma~\ref{lem:recoupling-stirling} and Theorem~\ref{thm:overlap-ok}):} Proves $\|P_{AB}^{(k)} P_{BC}^{(k)} - P_{ABC}^{(k)}\|_{\mathrm{op}} < 10^{-3}$ uniformly for all $k \ge 2$ and $|A|, |B|, |C| \ge m_0(k) = \min\{m \ge 6 : F_{m-1} \ge 2^{12} k^2\} = O(\log k)$ ($m_0(64) = 38$), working directly in the non-tensor-product fusion category via a formal orthogonal-label synthesis map $T$.
+\item \textbf{Explicit algebraic-integer base gap and uniform constant spectral gap $\Omega_k(1)$ (Theorem~\ref{thm:constant-gap}):} Establishes $\Delta_*(k) \ge B_*^{-4 d_*}$ in $\Z[u]/(u^4+u^2-1)$ with exact non-real Galois-embedding norm $\|\sigma(F)\|_F^2 = 2\phi^3 < 9$ and rank invariance (zero $\binom{d}{r}$ loss), and lifts $\Delta_*(k)$ via overlapping block pairs and Halmos's anticommutator bound ($K^2 \succeq \frac{499}{500} K$) to $\gap(H_N^{(k)}) \ge \frac{499}{1000}\Delta_*(k) = \Omega_k(1)$ for every $N \ge m_0(k)$.
+\item \textbf{Sharp $\Theta_{k,c}(N^2)$ sequential mixing and Porter--Thomas anti-concentration (Theorem~\ref{thm:mixing-pt}):} Collapses the $O_k(N^8)$ recursive-bisection mixing bound by six powers of $N$ to exact $\Theta_{k,c}(N^2)$ sequential length, certifying fixed-order Porter--Thomas moments ($j \le 64$) and Paley--Zygmund anti-concentration $\Pr[Z \ge 1/2] \ge 1/8 - o(1)$ on $V_{N,0}$.
+\item \textbf{Simultaneous all-$2^N$-cut contraction, sector-weighted tensor-network obstructions, and three sharp counterexamples (Theorem~\ref{thm:allcut-tn} and Proposition~\ref{prop:counterexamples}):} Certifies $\Lambda_A(W_N) < (9/10)^{\min(|A|, N-|A|)}$ simultaneously across all $2^N - 2$ nontrivial cuts in length $\Theta(N^2)$ via separate large-cut and small-cut centered-variance moment transfers, proving restored $\phi C$-weighted separator lower bounds for MPS, TTN, 1D MERA, 2D PEPS, and $d$-dimensional grids, paired explicitly with the joint-compression ($t^2 \neq t^4$), unweighted $\tau$-sector ($F_A = 1 > \phi^{-1}$), and treewidth-$1$ star-tensor counterexamples.
+\end{enumerate}
+
+\section{Elementary FLW-Free Generation and Cassini Determinant Resonance}
+
+We first show by elementary linear algebra and Lie theory---without invoking Freedman--Larsen--Wang~\cite{flw02a,flw02b}---that $\Gamma_M$ generates a dense subgroup of $\SU(F_{M-1}) \times \SU(F_M)$ for every $M \ge 4$, and we characterize the exact moment order $k$ at which the discrete order-$5$ relative determinant character ceases to separate $\Gamma_M$ from $\U(F_{M-1}) \times \U(F_M)$.
+
+\begin{theorem}[FLW-free special-unitary generation and exact Cassini threshold]\label{thm:flw-free-cassini}
+Let $M \ge 4$ be an integer, let $D_0 := F_{M-1}$ and $D_\tau := F_M$, and let $\Gamma_M = \langle \sigma_1^2, \dots, \sigma_{M-1}^2 \rangle \le B_M$ act on $\mathcal{H}_M = V_{M,0} \oplus V_{M,\tau}$. Then:
+\begin{enumerate}\setlength{\itemsep}{2pt}
+\item \emph{Elementary FLW-free Lie closure.} The identity component of the closure $\overline{\rho(\Gamma_M)} \le \U(D_0) \times \U(D_\tau)$ is unconditionally
+\begin{equation}\label{eq:su-closure}
+\overline{\rho(\Gamma_M)}^\circ = \SU(F_{M-1}) \times \SU(F_M).
+\end{equation}
+\item \emph{Exact Cassini determinant resonance threshold.} For every integer $k \ge 1$,
+\begin{equation}\label{eq:cassini-threshold}
+\ker H_M^{(k)} = \im P_M^{(k)} \iff k < 5 F_{M-1} F_M.
+\end{equation}
+At $k = 5 F_{M-1} F_M$, the nonzero alternating determinant tensor
+\[
+\Psi_{\mathrm{res}} := \det\nolimits_{V_{M,0}}^{\otimes (5 F_M)} \otimes (\det\nolimits_{V_{M,\tau}}^*)^{\otimes (5 F_{M-1})}
+\]
+lies in $\ker H_M^{(k)} \setminus \im P_M^{(k)}$. In particular, $B_4$ ($D_0=2, D_\tau=3$) has exact threshold $30$ (so $k = 30$ and $k = 64$ fail on $B_4$), whereas $B_5$ ($D_0=3, D_\tau=5$) has exact threshold $75 > 64$ (so $k = 64$ already succeeds on $B_5$).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Let $G_M := \overline{\rho(\Gamma_M)}^\circ$ and $\mathfrak{g}_M := \operatorname{Lie}(G_M)$. Because every generator $\rho(\sigma_j^2)$ has eigenvalues in $\mu_5 = \{\zeta^r : 0 \le r < 5\}$, the block determinant homomorphism $\det_0 \times \det_\tau : \overline{\rho(\Gamma_M)} \to \mu_5 \times \mu_5$ has finite image, forcing $G_M \le \SU(D_0) \times \SU(D_\tau)$ and $\mathfrak{g}_M \subseteq \mathfrak{su}(D_0) \oplus \mathfrak{su}(D_\tau)$.
+
+\medskip
+\noindent\emph{Proof of~(1).} We proceed in three elementary steps.
+
+\emph{Step A ($B_3$ seed on $V_{3,\tau} \cong \C^2$).} On $V_{3,\tau}$, the two squared generators act as $U := R^2 = \operatorname{diag}(\zeta, \zeta^3)$ and $V := F R^2 F = \begin{pmatrix} \alpha & \beta \\ \beta & \gamma \end{pmatrix}$, where exact arithmetic in $\Q(\zeta, u)$ gives
+\[
+\alpha = t^2 \zeta + t \zeta^3 = -t^2 \neq 0, \qquad
+\beta = t u (\zeta - \zeta^3) \neq 0, \qquad
+\gamma = t \zeta + t^2 \zeta^3 \neq 0,
+\]
+using $t = \zeta + \zeta^4$ and $t^2 = 1 - t$:
+\[
+t^2 \zeta + t \zeta^3 = (1 - t)\zeta + (\zeta + \zeta^4)\zeta^3 = \zeta - (\zeta^2 + 1) + \zeta^4 + \zeta^2 = \zeta + \zeta^4 - 1 = t - 1 = -t^2.
+\]
+Let $K := \overline{\langle U, V \rangle} \le \U(2)$. Then $U V^{-1} \in K \cap \SU(2)$ (since $\det U = \det V = \zeta^4$) has exact trace
+\[
+\Tr(U V^{-1}) = \zeta \bar{\alpha} + \zeta^3 \bar{\gamma}
+= \zeta(-t^2) + \zeta^3(t \zeta^4 + t^2 \zeta^2)
+= -t^2\zeta + t\zeta^2 + t^2
+= 1 - 2t = 2 - \sqrt{5} \in \Q(\sqrt{5}),
+\]
+whose minimal polynomial over $\Q$ is $x^2 - 4x - 1 = 0$. Its Galois conjugate is $2 + \sqrt{5} > 4 > 2$. By contrast, any finite-order element of $\SU(2)$ has trace equal to a sum of two roots of unity, so \emph{every} Galois conjugate of its trace lies in $[-2, 2]$. Hence $U V^{-1}$ has infinite order, forcing $\dim K^\circ \ge 1$ with $K^\circ \le \SU(2)$. By the classification of closed connected subgroups of $\SU(2)$, either $K^\circ = \SU(2)$ or $K^\circ = T \cong \U(1)$ is a $1$-dimensional maximal torus. If $K^\circ = T$, normality $K^\circ \triangleleft K$ forces $U$ and $V$ to lie in the normalizer $N_{\U(2)}(T)$. Because $N_{\U(2)}(T)/Z_{\U(2)}(T) \cong \Z/2\Z$ has order $2$ while $U$ and $V$ have odd order $5$, both $U$ and $V$ must lie in the centralizer $Z_{\U(2)}(T) = \{g \in \U(2) : g \text{ is diagonal in the } T\text{-eigenbasis}\}$, contradicting $[U, V] \neq 0$ (since $\beta \neq 0$ and $\zeta \neq \zeta^3$). Therefore $K^\circ = \SU(2)$.
+
+\emph{Step B ($M = 4$ base: $\mathfrak{g}_4 = \mathfrak{su}(2) \oplus \mathfrak{su}(3)$).} Restricting to the first three strands identifies $V_{4,0} \cong V_{3,\tau}$, so Step~A yields surjection $\pi_0(\mathfrak{g}_4) = \mathfrak{su}(2)$. On $V_{4,\tau}$, order the left-associated path basis $(c_1, c_2, c_3, c_4)$ as $e_0 = (\tau,\tau,0,\tau)$, $e_1 = (\tau,0,\tau,\tau)$, $e_2 = (\tau,\tau,\tau,\tau)$. The first three strands fix $e_0$ and act as $V_{3,\tau}$ on $\operatorname{span}(e_1, e_2)$, supplying the block subalgebra $\mathfrak{su}(2)_{1,2} \subseteq \pi_\tau(\mathfrak{g}_4)$ by Step~A. Meanwhile $U_4 := \rho(\sigma_3^2)$ fixes $e_1$ with eigenvalue $\zeta^3$ and acts as $F R^2 F = \begin{pmatrix} \alpha & \beta \\ \beta & \gamma \end{pmatrix}$ on $\{e_0, e_2\}$. Because $U_4 \in \rho(\Gamma_4)$ normalizes $\pi_\tau(G_4)$, the Lie algebra $\pi_\tau(\mathfrak{g}_4)$ contains $U_4 \mathfrak{su}(2)_{1,2} U_4^\dagger$. Conjugating the three standard generators of $\mathfrak{su}(2)_{1,2}$ by $U_4$ produces skew-Hermitian traceless matrices with nonzero $(0,1)$-entry $-\zeta^{-3}\beta$ (and paired $(1,0)$-entry $\zeta^3 \bar{\beta}$); subtracting the $(1,2)$-block component inside $\mathfrak{su}(2)_{1,2}$ isolates a nonzero generator $z E_{01} - \bar{z} E_{10}$ ($z \neq 0$), whose commutators with $\mathfrak{su}(2)_{1,2}$ span all $8$ real dimensions of $\mathfrak{su}(3)$ (independently verified in exact $\Q(\zeta, u)$ arithmetic in \texttt{verify.py}, Check~01). Hence $\pi_\tau(\mathfrak{g}_4) = \mathfrak{su}(3)$. Because $\mathfrak{su}(2)$ and $\mathfrak{su}(3)$ are non-isomorphic simple Lie algebras, Goursat's lemma forces $\mathfrak{g}_4 = \mathfrak{su}(2) \oplus \mathfrak{su}(3)$.
+
+\emph{Step C (Inductive Fibonacci branching for all $M \ge 5$).} Assume $\mathfrak{g}_{M-1} = \mathfrak{su}(a) \oplus \mathfrak{su}(b)$ where $a := F_{M-2} \ge 2$ and $b := F_{M-1} \ge 3$ ($a < b$). Under restriction to the first $M - 1$ strands, $V_{M,0} \cong V_{M-1,\tau}$ (already surjecting onto $\mathfrak{su}(b)$) and $V_{M,\tau} \cong V_{M-1,0} \oplus V_{M-1,\tau}$, supplying the block subalgebra $\mathfrak{su}(a) \oplus \mathfrak{su}(b) \subseteq \pi_\tau(\mathfrak{g}_M)$. Refining $V_{M-1,\tau} = V_{M-2,\tau} \oplus V_{M-2,0}$ ($\dim a$ and $\dim(b - a) = F_{M-3} \ge 1$), the final generator $U_M := \rho(\sigma_{M-1}^2)$ couples $V_{M-1,0}$ with the $V_{M-2,\tau}$ summand of $V_{M-1,\tau}$ via $I_a \otimes (F R^2 F)$ and acts as $\zeta^3 I_{b-a}$ on $V_{M-2,0}$. Choose diagonal skew-Hermitian traceless matrices
+\[
+H_1 := i\bigl(E_{11}^{(a)} - E_{22}^{(a)}\bigr) \in \mathfrak{su}(a), \qquad
+H_2 := i\bigl(E_{11}^{(b)} - E_{33}^{(b)}\bigr) \in \mathfrak{su}(b),
+\]
+both valid since $a \ge 2$ and $b \ge 3$. Put $X := U_M \operatorname{diag}(H_1, 0) U_M^\dagger \in \pi_\tau(\mathfrak{g}_M)$. Its upper-right $a \times b$ block is $B = \alpha\bar{\beta} H_1 [I_a\;\;0] = i\alpha\bar{\beta}(E_{11} - E_{22})$ ($\alpha\bar{\beta} \neq 0$). Because $[\mathfrak{su}(a), \mathfrak{su}(b)] = 0$, the double commutator $Y_1 := [[X, \operatorname{diag}(H_1, 0)], \operatorname{diag}(0, H_2)] \in \pi_\tau(\mathfrak{g}_M)$ annihilates both diagonal blocks identically and has upper-right $a \times b$ block
+\[
+-H_1 B H_2 = -i^3 \alpha\bar{\beta}\, E_{11} = +i\alpha\bar{\beta}\, E_{11} \neq 0,
+\]
+a single nonzero matrix unit! Commuting $Y_1$ with $\operatorname{diag}(H_1, 0)$ multiplies this entry by $-i$, yielding both real directions $\begin{pmatrix} 0 & w E_{11} \\ -\bar{w} E_{11}^\top & 0 \end{pmatrix}$ ($w \in \C$). Commuting these with $\operatorname{diag}(E_{r1}^{(a)} - E_{1r}^{(a)}, 0) \in \mathfrak{su}(a)$ ($2 \le r \le a$) and $\operatorname{diag}(0, E_{1s}^{(b)} - E_{s1}^{(b)}) \in \mathfrak{su}(b)$ ($2 \le s \le b$) spans all $2ab$ off-diagonal real dimensions of $\mathfrak{su}(a+b)$. Finally,
+\[
+\left[\begin{pmatrix} 0 & E_{11} \\ -E_{11}^\top & 0 \end{pmatrix},\; \begin{pmatrix} 0 & i E_{11} \\ i E_{11}^\top & 0 \end{pmatrix}\right]
+= \operatorname{diag}\bigl(2i E_{11}^{(a)},\; -2i E_{11}^{(b)}\bigr)
+\]
+supplies the unique missing traceless block-scalar direction outside $\mathfrak{su}(a) \oplus \mathfrak{su}(b)$, proving $\pi_\tau(\mathfrak{g}_M) = \mathfrak{su}(a+b) = \mathfrak{su}(F_M)$. Because $F_{M-1} < F_M$, $\mathfrak{su}(F_{M-1}) \not\cong \mathfrak{su}(F_M)$ are non-isomorphic simple Lie algebras, so Goursat's lemma gives $\mathfrak{g}_M = \mathfrak{su}(F_{M-1}) \oplus \mathfrak{su}(F_M)$ and hence~\eqref{eq:su-closure}.
+
+\medskip
+\noindent\emph{Proof of~(2).} Because $H_M^{(k)}$ is a sum of positive semidefinite operators $I - P_j^{(k)}$ and each $P_j^{(k)}$ projects onto $\rho(\sigma_j^2)$-invariant tensors, $\ker H_M^{(k)}$ equals the space of $\overline{\rho(\Gamma_M)}$-invariant tensors in $\mathcal{H}_M^{\otimes k} \otimes (\mathcal{H}_M^*)^{\otimes k}$. Decompose this space by ket and bra sector counts $(k_0, k'_0; k_\tau, k'_\tau)$ with $k_0 + k_\tau = k'_0 + k'_\tau = k$, and set $\Delta := k_0 - k'_0 = -(k_\tau - k'_\tau) \in [-k, k]$.
+
+When $\Delta = 0$, diagonal scalar phases in $\U(D_0) \times \U(D_\tau)$ cancel identically between kets and bras, so $\SU(D_0) \times \SU(D_\tau)$-invariants coincide with $\U(D_0) \times \U(D_\tau)$-invariants, recovering $\im P_M^{(k)}$. When $\Delta \neq 0$, invariance under the center $\mu_{D_0} \times \mu_{D_\tau} \subset \SU(D_0) \times \SU(D_\tau) \subseteq \overline{\rho(\Gamma_M)}$ forces $D_0 \mid \Delta$ and $D_\tau \mid \Delta$. Since consecutive Fibonacci numbers are coprime ($\gcd(F_{M-1}, F_M) = 1$), $\Delta = q D_0 D_\tau$ for some nonzero integer $q$. Whenever $|\Delta| \le k$, the $\SU(D_0) \times \SU(D_\tau)$-invariant subspace of that sector-count block is nonzero (generated for $q > 0$ by $\det_{V_{M,0}}^{\otimes (q D_\tau)} \otimes (\det_{V_{M,\tau}}^*)^{\otimes (q D_0)}$ tensored with matched identity contractions on the remaining $k - |\Delta|$ copies, and dually for $q < 0$).
+
+For every generator $\sigma_j^2$ ($1 \le j \le M-1$), the multiplicity of eigenvalue $\zeta$ (local vacuum fusion of strands $(j, j+1)$) is $r_0 := F_{M-3}$ on $V_{M,0}$ and $r_\tau := F_{M-2}$ on $V_{M,\tau}$ (by braid-group conjugacy all $\sigma_j^2$ are conjugate in $B_M$, and for $j = 1$ fixing $c_2 = 0$ forces $c_3 = \tau$, leaving $M - 2$ remaining strands of charge $\tau$). Thus $\det_{V_{M,c}}(\rho(\sigma_j^2)) = \zeta^{r_c + 3(D_c - r_c)} = \zeta^{3 D_c - 2 r_c}$, so every generator $\sigma_j^2$ acts on the $\Delta = q D_0 D_\tau$ $\SU(D_0) \times \SU(D_\tau)$-invariant subspace by the scalar character
+\begin{align*}
+\det_{V_{M,0}}(\rho(\sigma_j^2))^{q D_\tau} \det_{V_{M,\tau}}(\rho(\sigma_j^2))^{-q D_0}
+&= \zeta^{q\bigl((3 D_0 - 2 r_0) D_\tau - (3 D_\tau - 2 r_\tau) D_0\bigr)} \\
+&= \zeta^{-2 q (F_{M-3} F_M - F_{M-2} F_{M-1})} = \zeta^{-2q (-1)^M},
+\end{align*}
+by Cassini's identity $F_{M-3} F_M - F_{M-2} F_{M-1} = (-1)^M$. Because $\gcd(2, 5) = 1$, this scalar equals $1$ if and only if $5 \mid q$. Hence the smallest nonzero imbalance admitting a $\overline{\rho(\Gamma_M)}$-invariant tensor is $|\Delta| = 5 D_0 D_\tau = 5 F_{M-1} F_M$, realized at $k = 5 F_{M-1} F_M$ by $\Psi_{\mathrm{res}}$, on which the central $\U(D_0) \times \U(D_\tau)$ element $(e^{i\theta} I_{D_0}, I_{D_\tau})$ acts by $e^{i (5 D_0 D_\tau)\theta} \neq 1$ (e.g., on $B_4$ at $k = 30$, $(i I_2, I_3)$ acts by $(i^2)^{15} = -1$).
+\end{proof}
+
+\begin{remark}[Exact $k = 2$ base-case gap certification on $B_4$]
+For $k = 2$ on $B_4$ ($2 < 30$), every cyclic twirl projector $P_j^{(2)}$ is purely real symmetric in $\Q(u)$ across all $16$ external charge sectors $(r_1, r_2; s_1, s_2) \in \{0,\tau\}^4$. On the $2$-dimensional vacuum sector $V_{4,0}$, the two nontrivial angular-momentum overlaps of $P_1^{(2)}$ and $P_2^{(2)}$ (axis inner product $1 - 2t$) are $P_1(1-2t) = 1 - 2t$ and $P_2(1-2t) = 7 - 12t$, giving exact qubit gap $\gap(\frac{1}{2}(P_1^{(2)} + P_2^{(2)})) = 4 - 6t > 1/4$. Across all $16$ sectors of $V_{4,0} \oplus V_{4,\tau}$, exact $\Q(u)$ $LDL^\top$ certification in \texttt{verify.py} (Check~02) confirms $\dim \ker H_4^{(2)} = 8 = \dim\im P_4^{(2)}$ and the tight rational enclosure $\frac{1259}{10000} < \gap(H_4^{(2)}) < \frac{1260}{10000}$ (with the minimum attained exclusively on $(0,0;\tau,\tau)$ and $(\tau,\tau;0,0)$).
+\end{remark}
+
+\section{General-\texorpdfstring{$k$}{k} Formal Overlap, Algebraic-Integer Base Gap, and Constant Spectral Gap \texorpdfstring{$\Omega_k(1)$}{Omega\_k(1)}}
+
+To lift the fixed-size base gap of Theorem~\ref{thm:flw-free-cassini} to arbitrary $N$ without losing powers of $N$, we establish a factorial-free overlapping-interval bound $\|P_{AB}^{(k)} P_{BC}^{(k)} - P_{ABC}^{(k)}\|_{\mathrm{op}} < 10^{-3}$ for arbitrary contiguous partitions $ABC$ of size $\ge m_0(k) = O(\log k)$, derive an explicit algebraic-integer lower bound for the base gap in $\Z[u]$, and apply a non-recursive overlapping block-pair Halmos anticommutator argument.
+
+\subsection{Weighted Recoupling Identity and Permutation Gram Bounds}
+
+\begin{lemma}[$64$-case Fibonacci recoupling identity and Weierstrass--Gershgorin Gram bound]\label{lem:recoupling-stirling}
+\leavevmode
+\begin{enumerate}\setlength{\itemsep}{2pt}
+\item \emph{Exact $64$-case weighted recoupling identity.} Setting forbidden $F$-symbols to $0$, for all $64$ charge tuples $(a, c, h, j, x, y) \in \{0, \tau\}^6$, the following identity holds in $\Z[u]/(u^4+u^2-1)$:
+\begin{equation}\label{eq:recoupling-64}
+\qdim_h \sum_{b \in \{0, \tau\}} \qdim_b\, F^{abc}_h[x, y]\, F^{abc}_j[x, y]
+= \delta_{h, j}\, \qdim_x \qdim_y\, N_{xc}^h N_{ay}^h.
+\end{equation}
+\item \emph{Weierstrass--Gershgorin permutation Gram bound.} For any integer $r \ge 1$ and dimension $d \ge 1$, the normalized $S_r$-permutation Gram matrix $G^{(r,d)}_{\pi, \sigma} := d^{-(r - \#\operatorname{cyc}(\pi^{-1}\sigma))}$ ($\pi, \sigma \in S_r$) has constant row sum $\prod_{j=0}^{r-1}(1 + j/d)$. Consequently, for any $k \ge 2$, any split $k_0 + k_\tau = k$, and any dimensions $D_0, D_\tau \ge d$ such that $x := \frac{k(k-1)}{2d} < 1$, the colored Gram matrix $G := G^{(k_0, D_0)} \otimes G^{(k_\tau, D_\tau)}$ satisfies
+\begin{equation}\label{eq:gram-weierstrass}
+\|G - I\|_{\mathrm{op}} \le \prod_{j=0}^{k-1}\left(1 + \frac{j}{d}\right) - 1 \le \frac{x}{1 - x}.
+\end{equation}
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Part~(1) is an identity over $64$ finite charge configurations in $\Z[u]/(u^4+u^2-1)$ verified exhaustively in \texttt{verify.py} (Check~03): when $(a, c, h, j)$ avoids the nontrivial block, at most one $b$ contributes and $\qdim_h \qdim_b = \qdim_x \qdim_y$ follows from $\phi^2 = \phi + 1$ and $N$-admissibility; when $a = c = \tau$ and $x = y = \tau$, orthogonality of $F^{\tau\tau\tau}_\tau$ weighted by $\qdim_b \in \{1, \phi\}$ yields $1 + \phi(-u^2)^2 = 1 + t = \phi = \qdim_\tau$ for $h=j=\tau$ and $1 \cdot 1 + \phi \cdot (-t) = 0$ for $h \neq j$.
+
+For Part~(2), by the classical Stirling polynomial identity $\sum_{\rho \in S_r} X^{\#\operatorname{cyc}(\rho)} = \prod_{j=0}^{r-1}(X + j)$ evaluated at $X = d$ and divided by $d^r$, every row of $G^{(r,d)}$ sums to $\prod_{j=0}^{r-1}(1 + j/d)$. Because $G$ has diagonal entries $1$ and nonnegative off-diagonal entries, Gershgorin's disk theorem bounds $\|G - I\|_{\mathrm{op}}$ by its constant off-diagonal row sum:
+\[
+\|G - I\|_{\mathrm{op}} \le \prod_{j=0}^{k_0-1}\left(1 + \frac{j}{D_0}\right)\prod_{j=0}^{k_\tau-1}\left(1 + \frac{j}{D_\tau}\right) - 1
+\le \prod_{j=0}^{k-1}\left(1 + \frac{j}{d}\right) - 1,
+\]
+since $D_0, D_\tau \ge d$ and shifting indices in the second product up by $k_0$ strictly increases every factor. Put $a_j := j/d \in [0, 1)$, so $\sum_{j=0}^{k-1} a_j = x < 1$. By the elementary Weierstrass inequality $1 - x \le \prod_{j=0}^{k-1}(1 - a_j)$, we obtain $(1 - x)\prod_{j=0}^{k-1}(1 + a_j) \le \prod_{j=0}^{k-1}(1 - a_j^2) \le 1$, proving $\prod_{j=0}^{k-1}(1 + a_j) - 1 \le \frac{1}{1-x} - 1 = \frac{x}{1-x}$.
+\end{proof}
+
+\subsection{General-\texorpdfstring{$k$}{k} Formal Orthogonal-Label Overlap Bound \texorpdfstring{$(O_k)$}{(O\_k)}}
+
+For every integer $k \ge 2$, define the logarithmic block-size threshold
+\begin{equation}\label{eq:m0-def}
+m_0(k) := \min\bigl\{m \ge 6 : F_{m-1} \ge 2^{12} k^2\bigr\} = O(\log k),
+\end{equation}
+which evaluates explicitly to $m_0(2) = 23$, $m_0(3) = 25$, $m_0(4) = 26$, and $m_0(64) = 38$ (since $F_{36} = 14{,}930{,}352 < 2^{24} = 16{,}777{,}216 < 24{,}157{,}817 = F_{37}$). Notice also that $5 F_{m_0(k)-1} F_{m_0(k)} > 5 (2^{12} k^2)^2 \gg k$, so every interval of length $M \ge m_0(k)$ lies far below Theorem~\ref{thm:flw-free-cassini}'s Cassini threshold.
+
+\begin{theorem}[General-$k$ formal orthogonal-label overlap bound $(O_k)$]\label{thm:overlap-ok}
+For every fixed integer $k \ge 2$ and every contiguous three-interval partition $ABC$ with $|A|, |B|, |C| \ge m \ge m_0(k)$, let $x := \frac{k(k-1)}{2 F_{m-1}} < \frac{1}{8192}$, $\eta := \bigl(1 + \frac{x}{1-x}\bigr)^3 - 1$, and $\delta := 8 t^{2(m-1)}$. Then
+\begin{equation}\label{eq:overlap-ok}
+\bigl\|P_{AB}^{(k)} P_{BC}^{(k)} - P_{ABC}^{(k)}\bigr\|_{\mathrm{op}}
+\le \frac{\eta + \bigl((1 + \delta)^k - 1\bigr)}{1 - \eta} < \frac{1}{1000} < \frac{1}{2}.
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+Decompose $\mathcal{H}_{ABC}^{\otimes k} \otimes (\mathcal{H}_{ABC}^*)^{\otimes k}$ into the $4^k$ invariant external total-charge sectors $(\mathbf{h}, \mathbf{j}) \in \{0, \tau\}^k \times \{0, \tau\}^k$, and fix one sector $(\mathbf{h}, \mathbf{j})$. Because $A, B, C$ are pairwise disjoint, $P_A^{(k)}, P_B^{(k)}, P_C^{(k)}$ commute pairwise, and subgroup inclusion yields $P_{AB}^{(k)} P_A^{(k)} = P_{AB}^{(k)} P_B^{(k)} = P_{AB}^{(k)}$ and $P_{BC}^{(k)} P_B^{(k)} = P_{BC}^{(k)} P_C^{(k)} = P_{BC}^{(k)}$. Hence
+\[
+P_{AB}^{(k)} P_{BC}^{(k)} = \bigl(P_{AB}^{(k)} P_C^{(k)}\bigr)\bigl(P_A^{(k)} P_{BC}^{(k)}\bigr),
+\]
+with both compressed orthogonal projectors $\widetilde{P}_{AB} := P_{AB}^{(k)} P_C^{(k)}$ and $\widetilde{P}_{BC} := P_A^{(k)} P_{BC}^{(k)}$, together with $P_{ABC}^{(k)}$, supported inside $\mathcal{Q} := \im(P_A^{(k)} P_B^{(k)} P_C^{(k)})$. Write $V_{AB} := \im \widetilde{P}_{AB}$, $V_{BC} := \im \widetilde{P}_{BC}$, and $V_{ABC} := \im P_{ABC}^{(k)} \subseteq V_{AB} \cap V_{BC} \subseteq \mathcal{Q}$.
+
+\emph{Step 1 (Formal orthogonal-label space and synthesis map $T$).} Define the auxiliary finite-dimensional Hilbert space $\mathcal{F}_{\mathrm{formal}}(\mathbf{h}, \mathbf{j})$ with \emph{exact orthonormal basis} $\ket{\pi_A, \pi_B, \pi_C; \mathbf{a}, \mathbf{b}, \mathbf{c}; \mathbf{x}, \mathbf{x}'}_{\mathrm{formal}}$ indexed by permutations $\pi_A, \pi_B, \pi_C \in S_k$, ket charges $\mathbf{a}, \mathbf{b}, \mathbf{c} \in \{0, \tau\}^k$ (which fix bra charges $a'_{\pi_A(r)} = a_r$, $b'_{\pi_B(r)} = b_r$, $c'_{\pi_C(r)} = c_r$), and admissible left-associated fusion labels $\mathbf{x}$ (for $\mathbf{h}$) and $\mathbf{x}'$ (for $\mathbf{j}$). Define the linear synthesis map $T : \mathcal{F}_{\mathrm{formal}} \to \mathcal{Q}$ by sending each formal basis vector to the corresponding unit-normalized physical permutation tensor
+\[
+\ket{\pi_A; \mathbf{a}, \mathbf{a}'}_A \otimes \ket{\pi_B; \mathbf{b}, \mathbf{b}'}_B \otimes \ket{\pi_C; \mathbf{c}, \mathbf{c}'}_C \otimes \ket{\mathbf{x}}_L \bra{\mathbf{x}'}_L.
+\]
+Because distinct left-associated fusion trees and distinct charge-label tuples $(\mathbf{a}, \mathbf{b}, \mathbf{c}, \mathbf{a}', \mathbf{b}', \mathbf{c}', \mathbf{x}, \mathbf{x}')$ are orthogonal in $\mathcal{Q}$, the Gram operator $T^\dagger T$ is \emph{strictly block-diagonal} across these tuples, acting on each block as $G_A \otimes G_B \otimes G_C$. Since $D_{X,c} \ge F_{m-1}$ for all $X \in \{A, B, C\}$ and $c \in \{0, \tau\}$, Lemma~\ref{lem:recoupling-stirling}(2) gives $\|G_X - I\|_{\mathrm{op}} \le \alpha := \frac{x}{1-x} < 1$, so every eigenvalue of $G_A \otimes G_B \otimes G_C$ lies in $[(1-\alpha)^3, (1+\alpha)^3]$. Since $1 - (1-\alpha)^3 \le (1+\alpha)^3 - 1 = \eta$,
+\begin{equation}\label{eq:T-gram}
+\|T^\dagger T - I\|_{\mathrm{op}} \le \eta < 1, \qquad (1 - \eta) I \preceq T^\dagger T \preceq (1 + \eta) I,
+\end{equation}
+so $T$ is a linear bijection onto $\mathcal{Q}$.
+
+\emph{Step 2 (Exact formal isometries $E_{AB}, E_{BC}$ and zero permutation mismatch).} Let $\mathcal{I}_{AB}$ index admissible local contraction tuples $(\pi_{AB}, \pi_C, \mathbf{x}, \mathbf{c})$ (with $x'_{\pi_{AB}(r)} = x_r, c'_{\pi_C(r)} = c_r$ admissible for $\mathbf{j}$) and $\mathcal{I}_{BC}$ index $(\pi_A, \pi_{BC}, \mathbf{a}, \mathbf{y})$. Define $E_{AB} : \C^{\mathcal{I}_{AB}} \to \mathcal{F}_{\mathrm{formal}}$ and $E_{BC} : \C^{\mathcal{I}_{BC}} \to \mathcal{F}_{\mathrm{formal}}$ with columns
+\begin{align*}
+e^{AB}_{\pi_{AB}, \pi_C, \mathbf{x}, \mathbf{c}} &:= \sum_{\mathbf{a}, \mathbf{b}} \left(\prod_{r=1}^k \sqrt{\frac{D_{A,a_r} D_{B,b_r}}{D_{AB,x_r}}}\right) \ket{\pi_{AB}, \pi_{AB}, \pi_C; \mathbf{a}, \mathbf{b}, \mathbf{c}; \mathbf{x}, \mathbf{x}\circ\pi_{AB}^{-1}}_{\mathrm{formal}}, \\
+e^{BC}_{\pi_A, \pi_{BC}, \mathbf{a}, \mathbf{y}} &:= \sum_{\mathbf{b}, \mathbf{c}, \mathbf{x}, \mathbf{x}'} \left(\prod_{r=1}^k \sqrt{\frac{D_{B,b_r} D_{C,c_r}}{D_{BC,y_r}}}\, F^{a_r b_r c_r}_{h_r}[x_r, y_r]\, F^{a'_{\pi_{BC}(r)} b_r c_r}_{j_{\pi_{BC}(r)}}[x'_{\pi_{BC}(r)}, y_r]\right) \\
+&\qquad\qquad \times \ket{\pi_A, \pi_{BC}, \pi_{BC}; \mathbf{a}, \mathbf{b}, \mathbf{c}; \mathbf{x}, \mathbf{x}'}_{\mathrm{formal}}.
+\end{align*}
+By the fusion dimension identity $\sum_{a,b} N_{ab}^x D_{A,a} D_{B,b} = D_{AB,x}$ and orthogonality of the real $F$-move matrix, $E_{AB}^\dagger E_{AB} = I_{\mathcal{I}_{AB}}$ and $E_{BC}^\dagger E_{BC} = I_{\mathcal{I}_{BC}}$ are exact isometries, and applying $T$ maps their images onto the physical compressed subspaces:
+\[
+T(\im E_{AB}) = V_{AB}, \qquad T(\im E_{BC}) = V_{BC}.
+\]
+Crucially, because $e^{AB}$ enforces $\pi_A = \pi_B = \pi_{AB}$ and $e^{BC}$ enforces $\pi_B = \pi_C = \pi_{BC}$, the formal cross-Gram operator $M_{\mathrm{formal}} := E_{AB}^\dagger E_{BC} : \C^{\mathcal{I}_{BC}} \to \C^{\mathcal{I}_{AB}}$ \emph{vanishes identically} unless $\pi_A = \pi_{AB} = \pi_{BC} = \pi_C =: \pi \in S_k$ (zero permutation mismatch, eliminating all factorial cross-terms!). On each common-permutation block $\pi \in S_k$, $a'_{\pi(r)} = a_r$ and $x'_{\pi(r)} = x_r$, so $M_{\mathrm{formal}}$ factors exactly as $\bigotimes_{r=1}^k K^{(h_r, j_{\pi(r)})}$, where
+\[
+K^{(h, j)}_{(x, c), (a, y)} := \sqrt{\frac{D_{A,a} D_{C,c}}{D_{AB,x} D_{BC,y}}} \sum_{b \in \{0, \tau\}} D_{B,b}\, F^{abc}_h[x, y]\, F^{abc}_j[x, y].
+\]
+
+\emph{Step 3 (Binet convergence to the rank-$1$ limit and certified $\delta = 8 t^{2(m-1)}$).} By Binet's formula $F_n = \frac{\phi^n}{\sqrt{5}}(1 - (-1)^n t^{2n})$, every segment dimension writes as $D_{X,c} = \frac{\phi^{|X|-1}}{\sqrt{5}}\qdim_c (1 + \epsilon_{X,c})$ with $|\epsilon_{X,c}| \le \varepsilon := t^{2(m-1)}$. The powers of $\phi$ cancel to $\phi^{-1}/\sqrt{5} = (1 + \phi^2)^{-1}$. By Lemma~\ref{lem:recoupling-stirling}(1), the limiting single-copy matrix $K^{\infty,(h,j)}$ vanishes for $h \neq j$ and equals the rank-$1$ partial isometry
+\[
+K^{\infty,(h,h)}_{(x, c), (a, y)} = \frac{\sqrt{\qdim_x \qdim_c \qdim_a \qdim_y}}{(1 + \phi^2)\qdim_h} N_{xc}^h N_{ay}^h
+\]
+for $h = j$, since $\sum_{x,c} \qdim_x \qdim_c N_{xc}^h = (1 + \phi^2)\qdim_h$. For $m \ge 6$ ($\varepsilon \le t^{10}$), each multiplicative Binet ratio $\sqrt{\frac{(1+\epsilon_a)(1+\epsilon_c)}{(1+\epsilon_x)(1+\epsilon_y)}}(1+\epsilon_b)$ deviates from $1$ by at most $\max\bigl(\frac{(1+\varepsilon)^2}{1-\varepsilon} - 1,\; 1 - \frac{(1-\varepsilon)^2}{1+\varepsilon}\bigr) < 4\varepsilon$, and summing the squared absolute-term bounds $\bigl(\frac{1}{1+\phi^2}\sqrt{\frac{\qdim_a \qdim_c}{\qdim_x \qdim_y}}\sum_b \qdim_b |F^{abc}_h[x,y] F^{abc}_j[x,y]|\bigr)^2$ over all admissible $((x,c),(a,y))$ yields $\|K^{\infty,(h,h)}\|_F^2 = 1$ for $h = j$ and $(\frac{2}{1+\phi^2})^2 < 1$ for $h \neq j$ (both strictly below $4$, verified in exact rational arithmetic in \texttt{verify.py}, Check~04), giving $\|K^{(h,j)} - K^{\infty,(h,j)}\|_{\mathrm{op}} \le \|K^{(h,j)} - K^{\infty,(h,j)}\|_F \le 4\varepsilon \cdot 2 = 8 t^{2(m-1)} = \delta$. Since $\|K^{\infty,(h,j)}\|_{\mathrm{op}} \le 1$, induction on $k$ yields $\|M_{\mathrm{formal}} - M_{\mathrm{formal}}^\infty\|_{\mathrm{op}} \le (1 + \delta)^k - 1$. Moreover, $\rk(M_{\mathrm{formal}}^\infty) = k_0(\mathbf{h})!\, k_\tau(\mathbf{h})!$ when $\mathbf{h}, \mathbf{j}$ have equal sector counts (and $0$ otherwise), which matches $r_{\mathrm{glob}} := \rk(P_{ABC}^{(k)})$ because $D_{ABC,0} \ge F_{3m-1} > k$.
+
+\emph{Step 4 (Courant--Fischer / Eckart--Young closure).} Because $\widetilde{P}_{AB}\widetilde{P}_{BC}$ acts as $I_{r_{\mathrm{glob}}}$ on $V_{ABC}$ and preserves $V_{ABC}^\perp$, $\|P_{AB}^{(k)} P_{BC}^{(k)} - P_{ABC}^{(k)}\|_{\mathrm{op}} = s_{r_{\mathrm{glob}}+1}(\widetilde{P}_{AB}\widetilde{P}_{BC})$. Every $u \in V_{AB}$ and $v \in V_{BC}$ writes uniquely as $u = T E_{AB} a$ and $v = T E_{BC} b$ ($a \in \C^{\mathcal{I}_{AB}}$, $b \in \C^{\mathcal{I}_{BC}}$). Define the rank-$r_{\mathrm{glob}}$ sesquilinear form $B(u, v) := a^\dagger M_{\mathrm{formal}}^\infty b$ on $V_{AB} \times V_{BC}$. Then
+\[
+\braket{u}{v} - B(u, v) = a^\dagger E_{AB}^\dagger (T^\dagger T - I) E_{BC} b + a^\dagger \bigl(M_{\mathrm{formal}} - M_{\mathrm{formal}}^\infty\bigr) b.
+\]
+Since $E_{AB}, E_{BC}$ are isometries and~\eqref{eq:T-gram} gives $\|a\| = \|E_{AB} a\| \le (1-\eta)^{-1/2}\|u\|$ and $\|b\| = \|E_{BC} b\| \le (1-\eta)^{-1/2}\|v\|$, Cauchy--Schwarz and Eckart--Young yield
+\[
+\bigl\|P_{AB}^{(k)} P_{BC}^{(k)} - P_{ABC}^{(k)}\bigr\|_{\mathrm{op}}
+\le \sup_{\|u\|=\|v\|=1} |\braket{u}{v} - B(u, v)|
+\le \frac{\eta + \bigl((1 + \delta)^k - 1\bigr)}{1 - \eta}.
+\]
+Finally, for every $k \ge 2$ and $m \ge m_0(k)$, $F_{m-1} \le \phi^{m-1}$ implies $t^{2(m-1)} \le F_{m-1}^{-2} \le (2^{12} k^2)^{-2}$, whence $\delta \le 8/(4096^2 k^4)$, $(1+\delta)^k - 1 < 2k\delta \le 16/(4096^2 k^3) < 10^{-6}$, and $x < 1/8192$ gives $\eta < 4 \times 10^{-4}$, making the right-hand side strictly less than $10^{-3}$ uniformly for all $k \ge 2$.
+\end{proof}
+
+\begin{remark}[Finite $k = 3$ exact synthesis and $LDL^\top$ cross-checks]
+To independently stress-test Steps~1--4 of Theorem~\ref{thm:overlap-ok}, \texttt{verify.py} (Check~04) constructs the sparse formal vectors $e^{AB}, e^{BC}$ directly on $(|A|, |B|, |C|) = (6, 6, 6)$ at $k = 3$, verifies formal orthonormality and exhaustive physical synthesis $T^\dagger T = G_A \otimes G_B \otimes G_C$ across all $2{,}628$ upper-triangle Gram entries and $5{,}184$ cross-matrix entries, and certifies via exact $LDL^\top$ both $\|P_{AB}^{(3)} P_{BC}^{(3)}\|_{\mathrm{op}} \le 1/2$ on the $72\times 72$ unmatched sector $((0,0,0),(0,0,\tau))$ over $\Q(u)$ and $\|P_{AB}^{(3)} P_{BC}^{(3)} - P_{ABC}^{(3)}\|_{\mathrm{op}} \le 1/2$ on the $144\times 144$ matched sector $((0,0,0),(0,0,0))$ over $\Q$ after projecting out the $6$-dimensional global invariant space $V_{ABC}$ (while confirming the unrestricted matched sector fails on every global vector with quadratic form $-\frac{3}{4} F_{17}^3 < 0$).
+\end{remark}
+
+\subsection{Explicit \texorpdfstring{$\Z[u]$}{Z[u]} Base Gap and Uniform Constant Spectral Gap \texorpdfstring{$\Omega_k(1)$}{Omega\_k(1)}}
+
+Fix $k \ge 2$ and put $m := m_0(k)$, $M_* := 3m - 1$, $d_* := F_{M_* + 1}^{2k}$, $B_* := 2 M_* \cdot 4^{4k}$, and $\Delta_*(k) := \min_{m \le M \le 3m - 1} \gap(H_M^{(k)})$.
+
+\begin{theorem}[Explicit algebraic-integer base gap and uniform constant spectral gap]\label{thm:constant-gap}
+For every fixed integer $k \ge 2$:
+\begin{enumerate}\setlength{\itemsep}{2pt}
+\item \emph{Explicit algebraic-integer base gap in $\Z[u]/(u^4+u^2-1)$.} Unconditionally (without FLW),
+\begin{equation}\label{eq:alg-base-gap}
+\Delta_*(k) \ge B_*^{-4 d_*} > 0.
+\end{equation}
+\item \emph{Uniform constant physical spectral gap.} For every $N \ge m_0(k)$,
+\begin{equation}\label{eq:const-gap}
+\gap\bigl(H_N^{(k)}\bigr) \ge \frac{499}{1000}\,\Delta_*(k) \ge \frac{499}{1000}\,B_*^{-4 d_*} =: \gamma_k = \Omega_k(1).
+\end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\emph{Part~(1).} Fix any base block size $M \in [m, M_*]$, where $\dim(\mathcal{H}_M^{\otimes k} \otimes (\mathcal{H}_M^*)^{\otimes k}) = F_{M+1}^{2k} \le d_*$. Because $M \ge m_0(k)$ satisfies $k < 5 F_{M-1} F_M$, Theorem~\ref{thm:flw-free-cassini} gives $\ker H_M^{(k)} = \im P_M^{(k)} \subsetneq \mathcal{H}_M^{\otimes k} \otimes (\mathcal{H}_M^*)^{\otimes k}$, so $r := \rk(H_M^{(k)}) \in [1, d_*]$.
+
+In the local $(j, j+1)$ fusion basis, $\rho(\sigma_j^2)$ is diagonal with eigenvalues $\zeta, \zeta^3$, so the order-$5$ cyclic average $\frac{1}{5}\sum_{a=0}^4 (\rho(\sigma_j^{2a}))^{\otimes k} \otimes (\overline{\rho(\sigma_j^{2a})})^{\otimes k}$ cancels the denominator $5$ identically to a $\{0, 1\}$-diagonal integer selector matrix $D_j^{(k)}$ (selecting tuples whose net exponent sum is divisible by $5$). Conjugating back to the left-associated fusion-path basis yields $P_j^{(k)} = U_j^{\otimes 2k} D_j^{(k)} U_j^{\otimes 2k}$. Since every entry of $U_j$ lies in $\Z[u]$, every matrix entry of $P_j^{(k)}$ and $H_M^{(k)} = \sum_{j=1}^{M-1}(I - P_j^{(k)})$ lies literally in the algebraic-integer ring $\Z[u]$ with zero denominators!
+
+Now consider the $4$ field embeddings $\sigma : \Q(u) \hookrightarrow \C$, determined by the four roots of $u^4 + u^2 - 1 = 0$: the two real embeddings $\sigma(u) = \pm u$ (under which $\sigma(F)$ is real orthogonal, $\|\sigma(F)\|_{\mathrm{op}} = 1$) and the two non-real embeddings $\sigma_\pm(u) = \pm i\sqrt{\phi}$, where $\sigma_\pm(u^2) = -\phi$ and $\sigma_\pm(F) = \begin{pmatrix} -\phi & \pm i\sqrt{\phi} \\ \pm i\sqrt{\phi} & \phi \end{pmatrix}$. Direct calculation gives the exact Hermitian Gram matrix
+\begin{equation}\label{eq:galois-gram}
+\sigma_\pm(F)^\dagger \sigma_\pm(F)
+= \begin{pmatrix} \phi^2 + \phi & \mp 2i\phi^{3/2} \\ \pm 2i\phi^{3/2} & \phi^2 + \phi \end{pmatrix}
+= \begin{pmatrix} \phi^3 & \mp 2i\phi^{3/2} \\ \pm 2i\phi^{3/2} & \phi^3 \end{pmatrix},
+\end{equation}
+whose exact determinant is $\phi^6 - 4\phi^3 = (2\phi+1)^2 - 4(2\phi+1) = 4\phi^2 - 4\phi - 3 = 1$ (since $\phi^2 - \phi = 1$) and whose exact Frobenius norm squared is
+\[
+\|\sigma_\pm(F)\|_F^2 = \Tr\bigl(\sigma_\pm(F)^\dagger \sigma_\pm(F)\bigr) = 2\phi^3 = 4\phi + 2 < 9 < 16,
+\]
+giving $\|\sigma_\pm(F)\|_{\mathrm{op}} \le \|\sigma_\pm(F)\|_F < 3 < 4$. Since $U_j$ is a direct sum of $1\times 1$ identities and $2\times 2$ blocks $F$, every embedding satisfies $\|\sigma(U_j)\|_{\mathrm{op}} < 4$, hence $\|\sigma(P_j^{(k)})\|_{\mathrm{op}} \le \|\sigma(U_j)\|_{\mathrm{op}}^{4k} < 4^{4k}$ and
+\[
+\|\sigma(H_M^{(k)})\|_{\mathrm{op}} \le (M - 1)\bigl(1 + 4^{4k}\bigr) \le 2 M_* \cdot 4^{4k} = B_*.
+\]
+Let $c_r := \prod_{\lambda > 0} \lambda$ be the product of the $r$ strictly positive eigenvalues of the physical matrix $H_M^{(k)}$ (up to sign, the coefficient of $x^{d - r}$ in $\det(x I - H_M^{(k)})$). Because every entry of $H_M^{(k)}$ lies in $\Z[u]$, $c_r \in \Z[u] \setminus \{0\}$ is a nonzero algebraic integer, so its norm obeys $|N_{\Q(u)/\Q}(c_r)| = \prod_{\sigma} |\sigma(c_r)| \ge 1$. Crucially, matrix rank is invariant under every field automorphism/embedding $\sigma$ ($\rk(\sigma(H_M^{(k)})) = \rk(H_M^{(k)}) = r$), so the characteristic polynomial $\det(x I - \sigma(H_M^{(k)}))$ has at most $r$ nonzero roots $\mu_1,\dots,\mu_r \in \C$, each bounded by $|\mu_\ell| \le \|\sigma(H_M^{(k)})\|_{\mathrm{op}} \le B_*$. Therefore $|\sigma(c_r)| = \prod_{\ell=1}^r |\mu_\ell| \le B_*^r$ cleanly with \emph{no} $\binom{d}{r}$ combinatorial factor! Multiplying over the $3$ non-physical embeddings gives $c_r \ge B_*^{-3r}$. Since every physical positive eigenvalue obeys $\lambda \le B_*$,
+\[
+\lambda_{\min}^+(H_M^{(k)}) = \frac{c_r}{\prod_{\text{other } r-1} \lambda} \ge \frac{B_*^{-3r}}{B_*^{r-1}} = B_*^{-(4r-1)} \ge B_*^{-4 d_*}.
+\]
+
+\emph{Part~(2).} For $m \le N < 2m$, $\gap(H_N^{(k)}) \ge \Delta_*(k) > \frac{499}{1000}\Delta_*(k)$ directly. Assume $N \ge 2m$, and partition $[1..N]$ into $s := \lfloor N/m \rfloor \ge 2$ contiguous blocks $B_1, \dots, B_s$ where $|B_1| = \dots = |B_{s-1}| = m$ and $|B_s| = m + (N \bmod m) \in [m, 2m-1]$. Every adjacent block pair $B_i B_{i+1}$ ($1 \le i \le s-1$) has size $|B_i B_{i+1}| \in [2m, 3m-1] \subseteq [m, M_*]$, and every physical adjacent pair $(j, j+1)$ lies in either $1$ or $2$ block pairs $B_i B_{i+1}$ (multiplicity $1$ inside $B_1$ and $B_s$, multiplicity $2$ inside $B_2, \dots, B_{s-1}$). Therefore
+\[
+2 H_N^{(k)} \succeq \sum_{i=1}^{s-1} H_{B_i B_{i+1}}^{(k)} \succeq H_N^{(k)} \succeq 0.
+\]
+Define orthogonal projectors $Q_i := I - P_{B_i B_{i+1}}^{(k)}$ ($1 \le i \le s-1$) and $K := \sum_{i=1}^{s-1} Q_i$. By definition of $\Delta_*(k)$, $H_{B_i B_{i+1}}^{(k)} \succeq \Delta_*(k) Q_i$ for every $i$, giving $2 H_N^{(k)} \succeq \Delta_*(k) K$ and $\ker K = \bigcap_{i=1}^{s-1} \ker Q_i = \bigcap_{i=1}^{s-1} \ker H_{B_i B_{i+1}}^{(k)} = \ker H_N^{(k)}$.
+
+Now expand $K^2 = K + \sum_{i=1}^{s-2} \{Q_i, Q_{i+1}\} + \sum_{|i-j| \ge 2} Q_i Q_j$:
+\begin{itemize}\setlength{\itemsep}{2pt}
+\item For $|i - j| \ge 2$, the intervals $B_i B_{i+1}$ and $B_j B_{j+1}$ are disjoint, so $[Q_i, Q_j] = 0$ and $\{Q_i, Q_j\} = 2 Q_i Q_j \succeq 0$.
+\item For each adjacent pair $(i, i+1)$, Theorem~\ref{thm:overlap-ok} on $(B_i, B_{i+1}, B_{i+2})$ gives $\|P_{B_i B_{i+1}}^{(k)} P_{B_{i+1} B_{i+2}}^{(k)} - P_{B_i B_{i+1} B_{i+2}}^{(k)}\|_{\mathrm{op}} < \varepsilon := 1/1000$. By Halmos's two-subspace theorem~\cite{halmos69}, $(P_{B_i B_{i+1}}^{(k)}, P_{B_{i+1} B_{i+2}}^{(k)})$ decomposes orthogonally into $1$-dimensional blocks (where $\{Q_i, Q_{i+1}\} \ge 0 \ge -\varepsilon(Q_i + Q_{i+1})$) and $2$-dimensional generic-position blocks with principal cosine $c \in (0, \varepsilon]$. On each $2$-dimensional block, $Q_i + Q_{i+1}$ has eigenvalues $\lambda_\pm = 1 \pm c$, so $\{Q_i, Q_{i+1}\} = (Q_i + Q_{i+1})^2 - (Q_i + Q_{i+1})$ has eigenvalues $\lambda_\pm(\lambda_\pm - 1) = \pm c(1 \pm c) \ge -\varepsilon(1 \pm c)$ (specifically, at $\lambda_+ = 1+c$, $(1+c)^2 - (1+c) + c(1+c) = 2c + 2c^2 \ge 0$, and at $\lambda_- = 1-c$, $(1-c)^2 - (1-c) + c(1-c) = 0$ identically). Hence $\{Q_i, Q_{i+1}\} \succeq -\varepsilon(Q_i + Q_{i+1})$.
+\end{itemize}
+Summing over all pairs yields
+\begin{equation}\label{eq:halmos-k2}
+K^2 \succeq K - \varepsilon \sum_{i=1}^{s-2}(Q_i + Q_{i+1}) \succeq (1 - 2\varepsilon) K = \frac{499}{500} K.
+\end{equation}
+Thus every strictly positive eigenvalue $\lambda$ of $K$ satisfies $\lambda^2 \ge \frac{499}{500}\lambda$, giving $\gap(K) \ge \frac{499}{500}$ and $\gap(H_N^{(k)}) \ge \frac{1}{2}\Delta_*(k)\gap(K) \ge \frac{499}{1000}\Delta_*(k)$.
+\end{proof}
+
+\begin{remark}[Honest conservatism of $B_*^{-4d_*}$ and contrast with recursive bisection]
+While~\eqref{eq:alg-base-gap} gives an explicit, unconditional, FLW-free positive lower bound for $\Delta_*(k)$, the quantity $B_*^{-4 d_*}$ is astronomically conservative (doubly exponential in $k$ through $d_* = F_{3m_0(k)}^{2k}$) and is not claimed as a practical finite-$N$ constant; sharpening $\Delta_*(k)$ remains open. Nevertheless, Theorem~\ref{thm:constant-gap}(2) removes all $N$-dependence from the spectral gap: by contrast, a Nachtergaele/BHH balanced bisection recursion ($[N] = A \cup B \cup C$ with $|AB|, |BC| \le \lceil 3N/4 \rceil \le \frac{77}{100} N$ for $N \ge 73$) yields $\Delta(N) \ge \frac{1}{4}\Delta(\lceil 3N/4 \rceil)$ and hence only $\Omega_k(N^{-6})$ (via $100^6 > 4\cdot 77^6$) and $O_k(N^8)$ sequential length. The overlapping block-pair Halmos argument collapses six full powers of $N$.
+\end{remark}
+
+\section{Sharp \texorpdfstring{$\Theta_k(N^2)$}{Theta\_k(N\^{}2)} Sequential Mixing, Porter--Thomas Moments, and Anti-Concentration}
+
+We now show that the sequential random walk $M_N^{(k)} = I - \frac{1}{N-1}H_N^{(k)}$ mixes in sharp quadratic length $\Theta_{k,c}(N^2)$ and matches the first $64$ Porter--Thomas output moments on the vacuum sector $V_{N,0}$.
+
+\begin{theorem}[Sharp $\Theta_{k,c}(N^2)$ sequential mixing and fixed-order Porter--Thomas anti-concentration]\label{thm:mixing-pt}
+Fix any integer $k \ge 2$ and target decay rate $c > 0$.
+\begin{enumerate}\setlength{\itemsep}{2pt}
+\item \emph{Sharp $\Theta_{k,c}(N^2)$ sequential mixing.} For every $N \ge m_0(k)$, the sequential walk $M_N^{(k)}$ obeys $\frac{\gamma_k}{N-1} \le \gap(M_N^{(k)}) \le \frac{1}{N-1}$. Consequently:
+\begin{itemize}\setlength{\itemsep}{1pt}
+\item \emph{(Upper bound)} For every $L \ge \lceil c N(N - 1)/\gamma_k \rceil = O_{k,c}(N^2)$, $\|(M_N^{(k)})^L - P_N^{(k)}\|_{\mathrm{op}} \le e^{-cN}$.
+\item \emph{(Matching lower bound)} For every $N \ge 4$ and $L < \frac{c}{2\ln 2} N(N - 1)$, $\|(M_N^{(k)})^L - P_N^{(k)}\|_{\mathrm{op}} > e^{-cN}$ on either irreducible total-charge sector $V_{N,0}$ or $V_{N,\tau}$.
+\end{itemize}
+Thus $L_{\mathrm{sequential}}(e^{-cN}) = \Theta_{k,c}(N^2)$.
+\item \emph{Fixed-order Porter--Thomas moments and Paley--Zygmund anti-concentration.} Specialize to $k = 64$, $c = 64$, and $L = \lceil 64 N(N - 1)/\gamma_{64} \rceil = \Theta(N^2)$ on the vacuum sector $V_{N,0}$ ($\dim D := F_{N-1} < \phi^N$). Let $U$ be the random braid unitary produced by $L$ sequential steps, fix any unit vectors $u, v \in V_{N,0}$, and set $Z := D |\langle v, U u \rangle|^2$. Then for every $1 \le j \le 64$,
+\begin{equation}\label{eq:pt-moments}
+\bigl|\E[Z^j] - \mu_j^{\mathrm{Haar}}(D)\bigr| \le D^j e^{-64 N} = e^{-\Omega(N)},
+\qquad
+\mu_j^{\mathrm{Haar}}(D) := \frac{D^j}{\binom{D + j - 1}{j}} = j! \prod_{\ell=0}^{j-1}\left(1 + \frac{\ell}{D}\right)^{-1}.
+\end{equation}
+In particular, $\mu_1^{\mathrm{Haar}}(D) = 1$, $\mu_2^{\mathrm{Haar}}(D) = \frac{2D}{D+1} < 2$, and for every fixed threshold $\theta \in (0, 1)$,
+\begin{equation}\label{eq:pz-anticonc}
+\Pr[Z \ge \theta] \ge \frac{(\E[Z] - \theta)^2}{\E[Z^2]}
+\ge \frac{(1 - \theta - D e^{-64N})^2}{\frac{2D}{D+1} + D^2 e^{-64N}}
+= \frac{(1 - \theta)^2}{2} - o(1)
+\end{equation}
+(yielding $\Pr[Z \ge 1/2] \ge 1/8 - o(1)$).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\emph{Part~(1).} Because $M_N^{(k)}$ is a self-adjoint average of orthogonal projectors with fixed subspace $\im P_N^{(k)}$ (for $N \ge m_0(k)$), its eigenvalues lie in $[0, 1]$ and $\|(M_N^{(k)})^L - P_N^{(k)}\|_{\mathrm{op}} = \bigl(1 - \gap(M_N^{(k)})\bigr)^L$. Theorem~\ref{thm:constant-gap}(2) gives $\gap(M_N^{(k)}) = \frac{1}{N-1}\gap(H_N^{(k)}) \ge \frac{\gamma_k}{N-1}$, so $1 - x \le e^{-x}$ yields $\|(M_N^{(k)})^L - P_N^{(k)}\|_{\mathrm{op}} \le \exp\bigl(-\frac{\gamma_k L}{N-1}\bigr) \le e^{-cN}$ whenever $L \ge \lceil c N(N - 1)/\gamma_k \rceil$.
+
+For the matching lower bound, fix $N \ge 4$ and either sector $V_{N,c_{\mathrm{tot}}}$ ($c_{\mathrm{tot}} \in \{0, \tau\}$, dimension $D_{\mathrm{sec}} \ge 2$). Let $P_{12}^{(0)}$ be the orthogonal projector onto fusion paths with $c_2 = 0$ (strands $1, 2$ fused to vacuum). Since $N \ge 4$, $0 < \Tr_{V_{N,c_{\mathrm{tot}}}}(P_{12}^{(0)}) < D_{\mathrm{sec}}$, so the traceless operator
+\[
+A := P_{12}^{(0)} - \frac{\Tr_{V_{N,c_{\mathrm{tot}}}}(P_{12}^{(0)})}{D_{\mathrm{sec}}} I_{V_{N,c_{\mathrm{tot}}}} \neq 0,
+\]
+embedded by zero on the complementary total-charge sector, has trace zero on \emph{both} irreducible sectors. Hence the vectorized $k$-copy state $v := \vecop(A) \otimes \vecop(I_{V_{N,c_{\mathrm{tot}}}})^{\otimes (k-1)}$ is nonzero and orthogonal to $\im P_N^{(k)}$ (verified with its single-global-scalar failure control in \texttt{verify.py}, Check~07). Because $P_{12}^{(0)}$ depends solely on the fusion charge $c_2$ of strands $(1, 2)$, $A$ commutes with $\rho(\sigma_1)$ (which is diagonal in $c_2$) and with every $\rho(\sigma_j)$ for $3 \le j \le N-1$ (which leaves $c_2$ invariant). Thus $(I - P_j^{(k)}) v = 0$ for all $j \neq 2$, leaving
+\[
+\frac{\langle v, H_N^{(k)} v \rangle}{\|v\|^2} = \frac{\langle v, (I - P_2^{(k)}) v \rangle}{\|v\|^2} \le 1,
+\]
+so $\gap(H_N^{(k)}) \le 1$ and $\gap(M_N^{(k)}) \le \frac{1}{N-1}$. Because $m \mapsto (1 - 1/m)^m$ is strictly increasing on $m \ge 2$ by AM--GM (base $m=2$ equals $1/4$), we have $(1 - \frac{1}{N-1})^{N-1} \ge 1/4 = 2^{-2}$ for all $N \ge 3$, so
+\[
+\bigl\|(M_N^{(k)})^L - P_N^{(k)}\bigr\|_{\mathrm{op}} \ge \left(1 - \frac{1}{N-1}\right)^L \ge 2^{-2L/(N-1)} > e^{-cN}
+\]
+whenever $L < \frac{c}{2\ln 2} N(N - 1)$.
+
+\emph{Part~(2).} Fix $1 \le j \le 64$. On the vacuum sector $V_{N,0}$ ($\dim D = F_{N-1}$), tensoring $\mathrm{End}(V_{N,0}^{\otimes j})$ with the unit-norm invariant vector $D^{-(64-j)/2}\vecop(I_{V_{N,0}})^{\otimes (64-j)}$ defines an exact isometry intertwining $(M_N^{(j)})^L - P_N^{(j)}$ with a subblock of $(M_N^{(64)})^L - P_N^{(64)}$. Hence
+\[
+\bigl\|(M_N^{(j)})^L - P_N^{(j)}\bigr\|_{\mathrm{op}} \le \bigl\|(M_N^{(64)})^L - P_N^{(64)}\bigr\|_{\mathrm{op}} \le e^{-64N}.
+\]
+Because $Z^j = D^j \Tr\bigl(\ket{v}\bra{v}^{\otimes j} (U\ket{u}\bra{u}U^\dagger)^{\otimes j}\bigr)$ and both $\ket{v}\bra{v}^{\otimes j}$ and $\ket{u}\bra{u}^{\otimes j}$ have unit Hilbert--Schmidt norm on $V_{N,0}^{\otimes j}$, Cauchy--Schwarz yields $|\E[Z^j] - \mu_j^{\mathrm{Haar}}(D)| \le D^j e^{-64N}$. Exact Haar integration over the symmetric subspace $\operatorname{Sym}^j(V_{N,0})$ of dimension $\binom{D+j-1}{j}$ gives $\E_{\mathrm{Haar}}[|\langle v, U u\rangle|^{2j}] = \binom{D+j-1}{j}^{-1}$, proving~\eqref{eq:pt-moments}. Since $D = F_{N-1} < \phi^N$ and $\phi / e < 6/10$, we have $D^j e^{-64N} \le (\phi / e)^{64N} = e^{-\Omega(N)}$ uniformly for $1 \le j \le 64$. Applying the Paley--Zygmund inequality to the nonnegative random variable $Z$ with $\E[Z] \ge 1 - D e^{-64N} > \theta$ and $\E[Z^2] \le \frac{2D}{D+1} + D^2 e^{-64N}$ yields~\eqref{eq:pz-anticonc}.
+\end{proof}
+
+\begin{remark}[No claim of full TVD convergence]
+Theorem~\ref{thm:mixing-pt}(2) matches the first $64$ normalized moments of $Z = D|\langle v, U u\rangle|^2$ to exponentially small error $e^{-\Omega(N)}$ and proves constant-probability anti-concentration via Paley--Zygmund; it does \emph{not} claim full total-variation convergence to the exponential Porter--Thomas distribution from $64$ moments alone. Note also that while sequential single-generator steps require $\Theta_{k,c}(N^2)$ steps, organizing commuting odd/even braid generators into parallel brickwork layers reduces circuit depth by a factor of $\Theta(N)$ to linear depth $\Theta_{k,c}(N)$ (matching the light-cone minimum for all-cut linear entanglement).
+\end{remark}
+
+\section{All-\texorpdfstring{$2^N$}{2\^{}N}-Cut Contraction, Sector-Weighted Obstructions, and Counterexamples}
+
+For any nonempty proper cut $A \subsetneq [N]$ with $s := \min(|A|, N - |A|) \in \{1, \dots, \lfloor N/2 \rfloor\}$, let $\Sigma_A \in B_N$ denote the stable positive braid shuffle routing the strands of $A$ (in original left-to-right order, passing strictly over $A^c$) to positions $\{1, \dots, |A|\}$ and $A^c$ to $\{|A|+1, \dots, N\}$. In the routed orthonormal fusion basis across $A \mid A^c$, the vacuum sector decomposes canonically as
+\begin{equation}\label{eq:routed-decomp}
+V_{N,0} \;\cong\; \bigl(V_{s,0} \otimes V_{N-s,0}\bigr) \;\oplus\; \bigl(V_{s,\tau} \otimes V_{N-s,\tau}\bigr),
+\end{equation}
+with sector dimensions $a_0 := F_{s-1}$, $b_0 := F_{N-s-1}$, $a_\tau := F_s$, $b_\tau := F_{N-s}$ (satisfying $a_c \le b_c$ and $a_0 b_0 + a_\tau b_\tau = F_{N-1} = D$; at $s = 1$, $a_0 = F_0 = 0$ so the vacuum sector is empty). Writing the routed state $\Sigma_A \ket{\Psi}$ as sector Schmidt matrices $M_0 \in \C^{a_0 \times b_0}$ and $M_\tau \in \C^{a_\tau \times b_\tau}$ with raw sector Gram matrices $G_{A,0} := M_0 M_0^\dagger$ and $G_{A,\tau}^{\mathrm{raw}} := M_\tau M_\tau^\dagger$ ($\Tr G_{A,0} + \Tr G_{A,\tau}^{\mathrm{raw}} = 1$), we define the quantum-dimension-weighted spectral contraction invariant
+\begin{equation}\label{eq:lambda-def}
+\Lambda_A(\ket{\Psi}) := \max_{c \in \{0, \tau\}} \qdim_c^{-1} \|G_{A,c}^{\mathrm{raw}}\|_{\mathrm{op}}
+= \max\bigl(\|G_{A,0}\|_{\mathrm{op}},\; \phi^{-1}\|G_{A,\tau}^{\mathrm{raw}}\|_{\mathrm{op}}\bigr).
+\end{equation}
+Note that the quantum-dimension discount $\phi^{-1} = t$ in the $\tau$-sector ensures that every singleton cut ($s = 1$) deterministically satisfies $\Lambda_A(\ket{\Psi}) = t < 9/10$.
+
+\begin{theorem}[Simultaneous all-$2^N$-cut exponential contraction and sector-weighted tensor-network obstructions]\label{thm:allcut-tn}
+Let $N \ge 4$ be even with vacuum-cup reference state $\ket{\Omega_N} \in V_{N,0}$ ($\dim D = F_{N-1}$).
+\begin{enumerate}\setlength{\itemsep}{2pt}
+\item \emph{Exact Haar $k$-th sector moments and centered variance.} For any cut $A$, any sector $c \in \{0, \tau\}$ with $1 \le a_c \le b_c$, and any integer $k \ge 1$, letting $\gamma := (1\;2\cdots k) \in S_k$,
+\begin{equation}\label{eq:haar-sector-k}
+\E_{\mathrm{Haar}}\Tr\bigl((G_{A,c}^{\mathrm{raw}})^k\bigr)
+= \frac{\sum_{\pi \in S_k} a_c^{\#\operatorname{cyc}(\gamma\pi)} b_c^{\#\operatorname{cyc}(\pi)}}{D(D+1)\cdots(D+k-1)}
+\le k!\, a_c^{1-k}.
+\end{equation}
+Furthermore, writing $G_{A,c}^{\mathrm{raw}} = \frac{b_c}{D} I_{a_c} + E_c$, the exact centered Frobenius variance is
+\begin{equation}\label{eq:centered-var}
+\E_{\mathrm{Haar}}\|E_c\|_F^2 = \frac{a_c b_c (a_c D - b_c)}{D^2(D + 1)} \le \frac{a_c}{D}.
+\end{equation}
+\item \emph{Simultaneous all-$(2^N - 2)$-cut exponential contraction in $\Theta(N^2)$ length.} Draw $L = \lceil 64 N(N-1)/\gamma_{64} \rceil = \Theta(N^2)$ sequential steps from Theorem~\ref{thm:mixing-pt}(2) ($\epsilon_N = e^{-64N}$) and append the fixed $(N-1)$-crossing connected-permutation braid $W_{\mathrm{conn}} := \sigma_1 \sigma_2 \cdots \sigma_{N-1}$ (inducing the single $N$-cycle $(1\;2\cdots N)$). For all sufficiently large even $N$, the resulting length-$\Theta(N^2)$ connected-permutation Fibonacci braid $W_N$ satisfies
+\begin{equation}\label{eq:allcut-event}
+\Lambda_A\bigl(W_N\ket{\Omega_N}\bigr) < \left(\frac{9}{10}\right)^{\min(|A|, N - |A|)}
+\quad \text{for every nontrivial cut } \varnothing \neq A \subsetneq [N]
+\end{equation}
+simultaneously across all $2^N - 2$ cuts with probability $1 - e^{-\Omega(N)}$ (and hence exists deterministically in length $\Theta(N^2)$).
+\item \emph{Restored sector-weighted fidelity/capacity lower bounds across tensor-network geometries.} Suppose a normalized state $\ket{\Psi} \in V_{N,0}$ satisfies~\eqref{eq:allcut-event}. For any nontrivial cut $A$ ($s = \min(|A|, N-|A|)$) and any unit approximant $\ket{\Phi} = \ket{\Phi_0} \oplus \ket{\Phi_\tau} \in V_{N,0}$ with routed sector Schmidt ranks $(r_0, r_\tau)$ and squared fidelity $F_A := |\braket{\Psi}{\Phi}|^2 > 0$,
+\begin{equation}\label{eq:weighted-fidelity}
+F_A \le (r_0 + \phi r_\tau)\,\Lambda_A(\ket{\Psi}) \le \phi C \left(\prod_{e \in E_\partial} D_e\right) \Lambda_A(\ket{\Psi}),
+\end{equation}
+whenever $\ket{\Phi}$ arises from a routing-factorized tensor network whose cut edges $E_\partial$ carry bond dimensions $\{D_e\}_{e \in E_\partial}$ satisfying $r_0 + r_\tau \le C \prod_{e \in E_\partial} D_e$ ($C = 1$ for sector-graded bonds; $C \le 2$ under ungraded projection onto both sectors). Consequently,
+\begin{equation}\label{eq:sep-capacity}
+\sum_{e \in E_\partial} \log_2 D_e > s \log_2\!\left(\frac{10}{9}\right) + \log_2 F_A - \log_2(\phi C).
+\end{equation}
+Under any fidelity floor $\log_2(1/F_A) = o(N)$ (e.g., $F_A \ge c_0 > 0$) and explicit balanced-separator hypotheses (even when the ordering or network topology is chosen \emph{after} inspecting $\ket{\Psi}$), letting $B_{\max} := \max_{e \in E_\partial} D_e$:
+\begin{itemize}\setlength{\itemsep}{1pt}
+\item 1D MPS ($s = \lfloor N/2 \rfloor$, $|E_\partial| = O(1)$): $B_{\max} = 2^{\Omega(N)}$;
+\item bounded-degree TTN (max degree $\Delta = O(1)$, centroid cut $s \ge N/\Delta$, $|E_\partial| = 1$): $B_{\max} = 2^{\Omega(N)}$;
+\item 1D MERA (bounded-range disentanglers/isometries, $O(\log N)$ layers, $|E_\partial| = O(\log N)$, $s = \Omega(N)$): $B_{\max} = 2^{\Omega(N/\log N)}$;
+\item 2D PEPS on a $\sqrt{N}\times\sqrt{N}$ grid ($|E_\partial| = O(\sqrt{N})$, $s = \Omega(N)$): $B_{\max} = 2^{\Omega(\sqrt{N})}$;
+\item bounded-degree $d$-dimensional grid ($|E_\partial| = O(N^{(d-1)/d})$, $s = \Omega(N)$): $B_{\max} = 2^{\Omega(N^{1/d})}$;
+\item bounded-valence treewidth-$w$ tensor network ($|E_\partial| = O(w)$, $s = \Omega(N)$): $w \log_2 B_{\max} = \Omega(N)$.
+\end{itemize}
+Moreover, for any normalized adaptive multi-cut sum $\ket{\Phi} = \sum_{j=1}^R c_j \ket{\phi_j}$ ($\|\phi_j\| = 1$, $|\braket{\Psi}{\Phi}|^2 \ge F_A$) in which each summand selects its \emph{own} state-dependent cut $A_j$ of size $s_j \ge \beta N$ ($\beta \in (0, 1/2]$) and weighted Schmidt rank $r_0(\phi_j; A_j) + \phi r_\tau(\phi_j; A_j) \le r$, we have $\bigl(\sum_{j=1}^R |c_j|\bigr)^2 r > F_A (10/9)^{\beta N}$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\emph{Part~(1).} By Haar averaging over the symmetric subspace,
+\[
+\E_{\mathrm{Haar}}\bigl[(\ket{\psi}\bra{\psi})^{\otimes k}\bigr] = \frac{1}{D(D+1)\cdots(D+k-1)}\sum_{\pi \in S_k} W_\pi.
+\]
+Tracing against the $k$-cycle $W_\gamma$ on $V_{A,c}^{\otimes k}$ and $I$ on $V_{B,c}^{\otimes k}$ gives the numerator $\sum_{\pi \in S_k} a_c^{\#\operatorname{cyc}(\gamma\pi)} b_c^{\#\operatorname{cyc}(\pi)}$. By the genus inequality $\#\operatorname{cyc}(\pi) + \#\operatorname{cyc}(\gamma\pi) \le k + 1$ together with $a_c \le b_c$ and $a_c b_c \le D$, each summand obeys $a_c^{\#\operatorname{cyc}(\gamma\pi)} b_c^{\#\operatorname{cyc}(\pi)} / D^k \le a_c^{1-k}$, proving~\eqref{eq:haar-sector-k}. For $k = 2$, this evaluates to $\E_{\mathrm{Haar}}\Tr((G_{A,c}^{\mathrm{raw}})^2) = \frac{a_c b_c (a_c + b_c)}{D(D+1)}$; subtracting $a_c (b_c/D)^2$ (since $\E_{\mathrm{Haar}} G_{A,c}^{\mathrm{raw}} = \frac{b_c}{D} I_{a_c}$) gives~\eqref{eq:centered-var}.
+
+\emph{Part~(2).} Appending $W_{\mathrm{conn}}$ multiplies the random unitary on $V_{N,0}$ by a fixed unitary, preserving the $64$-design operator-norm bound $\epsilon_N = e^{-64N}$ by unitary invariance. Put $\rho := 9/10$. For $s = 1$, $\Lambda_A = t < 9/10$ deterministically. We bound the remaining nontrivial cuts in two disjoint regimes, transferring both regimes separately from the exact Haar expectation to our $\epsilon_N$-approximate $64$-design:
+
+\emph{Large cuts ($N/16 \le s \le N/2$).} Because $\|G_{A,c}^{\mathrm{raw}}\|_{\mathrm{op}}^{64} \le \Tr((G_{A,c}^{\mathrm{raw}})^{64})$ and $a_0 = F_{s-1}, a_\tau = F_s$ satisfy $a_c = \Theta(\phi^s)$, equation~\eqref{eq:haar-sector-k} and Markov's inequality give $\Pr_{\mathrm{Haar}}[\Lambda_A \ge \rho^s] \le C_{64} \phi^{-63 s} \rho^{-64 s}$. Since $\phi > 8/5$ and exact integer arithmetic confirms $8^{63}\cdot 9^{64} > 2^{16}\cdot 5^{63}\cdot 10^{64}$ (so $\phi^{63}(9/10)^{64} > 2^{16}$), summing over all at most $2^N$ large cuts yields a Haar failure probability $C_{64} 2^N (\phi^{63}\rho^{64})^{-N/16} = e^{-\Omega(N)}$. For the large-cut design transfer, the observable $O_{64} = (W_\gamma^{(A_c)} \otimes I_{B_c^{\otimes 64}})\Pi_c^{\otimes 64}$ is a partial isometry of rank $(a_c b_c)^{64} \le D^{64}$, so $\|O_{64}\|_{HS} \le D^{32}$. Thus the $64$-design error adds at most $D^{32} e^{-64N}$ to $\E\Tr((G_{A,c}^{\mathrm{raw}})^{64})$ per sector. Multiplying by the Markov factor $\rho^{-64 s} \le (10/9)^{32 N}$ and summing over both sectors and at most $2^N$ cuts adds at most
+\[
+2 \cdot 2^N D^{32} \left(\frac{10}{9}\right)^{32 N} e^{-64 N}
+< \left[4 \left(\frac{89}{55}\right)^{32}\left(\frac{10}{9}\right)^{32} e^{-64}\right]^N < 2^{-N},
+\]
+certified in exact rationals via $4(89/55)^{32}(10/9)^{32}\cdot 10^{15} < (2718/1000)^{64}$ (\texttt{verify.py}, Check~08).
+
+\emph{Small cuts ($2 \le s < N/16$).} For all $N \ge 8$ and $2 \le s \le N/2$, $k := N - s - 1 \ge 3$ obeys $F_{k-1}/F_k \le 2/3 < 9/10$; checking the $s = 2$ base ($b_0/D \le 1/2 < \frac{4}{5}(9/10)^2$ and $t b_\tau/D \le \frac{2}{3} t < \frac{4}{5}(9/10)^2$) and inducting on $s$ yields the uniform mean margin $\max(b_0/D,\, t b_\tau/D) \le \frac{4}{5}\rho^s$. Hence $\Lambda_A \ge \rho^s$ requires $\|E_0\|_F^2 \ge \frac{1}{25}\rho^{2s}$ or $t^2 \|E_\tau\|_F^2 \ge \frac{1}{25}\rho^{2s}$. By~\eqref{eq:centered-var} and Markov, $\Pr_{\mathrm{Haar}}[\Lambda_A \ge \rho^s] \le C' \phi^{s-N}\rho^{-2s}$. Using $\sum_{s \le N/16} \binom{N}{s} \le 15^{N/16}(16/15)^N$ and the exact rational inequality $15(16/15)^{16}(5/8)^{15}(10/9)^2 < 1$ makes the Haar small-cut union bound $e^{-\Omega(N)}$. For the separate small-cut centered-variance design transfer, expand
+\[
+\|E_c\|_F^2 = \Tr\bigl((G_{A,c}^{\mathrm{raw}})^2\bigr) - \frac{2 b_c}{D}\Tr(G_{A,c}^{\mathrm{raw}}) + a_c\left(\frac{b_c}{D}\right)^2.
+\]
+Embedding the degree-$2$ observable $O_2$ ($\|O_2\|_{HS} \le D$) as $O_2 \otimes I^{\otimes 62}$ ($\|O_2 \otimes I^{\otimes 62}\|_{HS} \le D^{32}$) and the degree-$1$ observable $O_1 = \Pi_c$ ($\|O_1\|_{HS} \le \sqrt{D}$) as $O_1 \otimes I^{\otimes 63}$ ($\frac{2 b_c}{D}\|O_1 \otimes I^{\otimes 63}\|_{HS} \le 2 D^{32}$) into the $64$-copy moment operator (or directly via the isometric $j \le 64$ contraction from Theorem~\ref{thm:mixing-pt}(2), which is strictly tighter) bounds the additive transfer error on $\E\|E_c\|_F^2$ by $3 D^{32} e^{-64N}$ per sector. Multiplying by the centered Markov factor $25\rho^{-2s} \le 25(10/9)^N$ and summing over both sectors and at most $2^N$ small cuts adds at most $150 \cdot 2^N (10/9)^N D^{32} e^{-64N} \ll 2^{-N}$. Combining both regimes yields~\eqref{eq:allcut-event} with probability $1 - e^{-\Omega(N)}$.
+
+\emph{Part~(3).} Expand $\ket{\Phi} = \sum_{j=1}^{r_0} \alpha_j \ket{u_j^{(0)}}\otimes\ket{v_j^{(0)}} + \sum_{\ell=1}^{r_\tau} \beta_\ell \ket{u_\ell^{(\tau)}}\otimes\ket{v_\ell^{(\tau)}}$ in its routed sector Schmidt decomposition ($\sum |\alpha_j|^2 + \sum |\beta_\ell|^2 = 1$). Every product overlap obeys $|\braket{\Psi}{u_j^{(0)} v_j^{(0)}}|^2 \le \|G_{A,0}\|_{\mathrm{op}} \le \Lambda_A$ and $|\braket{\Psi}{u_\ell^{(\tau)} v_\ell^{(\tau)}}|^2 \le \|G_{A,\tau}^{\mathrm{raw}}\|_{\mathrm{op}} = \phi \cdot \phi^{-1}\|G_{A,\tau}^{\mathrm{raw}}\|_{\mathrm{op}} \le \phi \Lambda_A$. Applying Cauchy--Schwarz across all $r_0 + r_\tau$ terms gives
+\[
+F_A = |\braket{\Psi}{\Phi}|^2
+\le \left(\sum_{j=1}^{r_0}|\alpha_j|^2 + \sum_{\ell=1}^{r_\tau}|\beta_\ell|^2\right)\left(\sum_{j=1}^{r_0} \Lambda_A + \sum_{\ell=1}^{r_\tau} \phi \Lambda_A\right)
+= (r_0 + \phi r_\tau)\,\Lambda_A.
+\]
+Using $r_0 + \phi r_\tau \le \phi(r_0 + r_\tau) \le \phi C \prod_{e\in E_\partial} D_e$ proves~\eqref{eq:weighted-fidelity}, and taking $\log_2$ under~\eqref{eq:allcut-event} yields~\eqref{eq:sep-capacity}. Substituting the balanced edge-separator sizes $|E_\partial|$ and balanced cut sizes $s = \Omega(N)$ for MPS, bounded-degree TTN (centroid edge gives $s \ge N/\Delta$), 1D MERA (causal-cone cut crosses $O(\log N)$ bonds), 2D PEPS, $d$-grids, and bounded-valence treewidth-$w$ graphs (a balanced bag of size $\le w+1$ has at most $\Delta(w+1) = O(w)$ incident bonds) yields the listed bond-dimension lower bounds. Finally, for an adaptive multi-cut sum $\ket{\Phi} = \sum_{j=1}^R c_j \ket{\phi_j}$, triangle inequality and~\eqref{eq:weighted-fidelity} on each summand's chosen cut $A_j$ give $\sqrt{F_A} \le \sum_{j=1}^R |c_j|\sqrt{r (9/10)^{\beta N}}$, proving $(\sum_j |c_j|)^2 r > F_A (10/9)^{\beta N}$.
+\end{proof}
+
+\subsection{Three Sharp Obstruction Counterexamples}
+
+Each hypothesis in Theorem~\ref{thm:allcut-tn}---using $k$-design moments rather than naive disjoint split-cup compression, retaining the Fibonacci sector weight $\phi$ in~\eqref{eq:weighted-fidelity}, and imposing edge-separator capacity or bounded valence rather than raw graph treewidth---is strictly indispensable, as certified by the following three counterexamples.
+
+\begin{proposition}[Three sharp counterexamples]\label{prop:counterexamples}
+\leavevmode
+\begin{enumerate}\setlength{\itemsep}{2pt}
+\item \emph{Joint-compression counterexample ($t^2 \neq t^4$).} For each $N \in \{8, 12, 16\}$ ($\dim V_{N,0} = 13, 89, 610$), let $A = \{1, 3, \dots, N-1\}$ be the alternating cut, let $\Sigma_A$ be its stable positive shuffle, let $P_j$ project onto vacuum fusion of original cup $C_j = \{2j+1, 2j+2\}$, and let $\ket{\chi} := \Sigma_A^\dagger \ket{\Omega_N}$ be the inverse-routed vacuum state. Although $[P_0, P_1] = 0$ and the routed-vacuum compression $\widehat{\Pi} := \Sigma_A^\dagger \Pi_{V_0} \Sigma_A$ satisfies $\widehat{\Pi} P_j \widehat{\Pi} = t^2 \widehat{\Pi}$ for every split cup $C_j$, exact $\Z[\zeta_{10}][\sqrt{t}]$ propagation gives
+\begin{equation}\label{eq:joint-cex}
+\bra{\chi} P_0 \ket{\chi} = \bra{\chi} P_1 \ket{\chi} = 1 - t = t^2, \qquad
+\bra{\chi} P_0 P_1 \ket{\chi} = 1 - t = t^2 \;\neq\; 2 - 3t = t^4 = \bra{\chi} P_0 P_2 \ket{\chi}.
+\end{equation}
+Likewise, on the alternating-power connected chain $W_N^{\mathrm{conn}}\ket{\Omega_N}$ (exponents $(5,2,5,\dots,5)$ on $(2j+2, 2j+3)$), $\langle P_0 P_1 \rangle = 34 - 55t \neq -186 + 301t = \langle P_0 \rangle\langle P_1 \rangle = \langle P_0 P_2 \rangle$.
+\item \emph{Unweighted $\tau$-sector rank-$1$ refutation ($F_A = 1 > \phi^{-1}$).} Under the quantum-dimension-weighted invariant~\eqref{eq:lambda-def}, the unweighted fidelity inequality $F_A \le (r_0 + r_\tau)\Lambda_A$ is \emph{false}: any normalized state supported solely in the $\tau$-sector with raw Schmidt rank $1$ ($r_0 = 0, r_\tau = 1$) has $\Lambda_A = \phi^{-1}$ and self-fidelity $F_A = 1 > \phi^{-1} = (r_0 + r_\tau)\Lambda_A$, whereas~\eqref{eq:weighted-fidelity} gives the tight equality $1 = (0 + \phi \cdot 1)\phi^{-1}$. (Similarly, a flat rank-$5$ $\tau$-sector state and a mixed $\tau$-dominated state with $r_0 = 2, r_\tau = 3, \Lambda_A = \phi^{-1}/4$ refute the unweighted bound while obeying~\eqref{eq:weighted-fidelity}.)
+\item \emph{Unbounded-valence star-tensor treewidth-$1$ counterexample.} The star graph $K_{1,N}$ has graph treewidth $1$, yet placing an order-$N$ central tensor connected to $N$ leaves via virtual bond dimension $D_e = 2$ represents every $N$-site state exactly because every balanced bipartition cuts $|E_\partial| = \lfloor N/2 \rfloor$ leaf edges ($\prod_{e \in E_\partial} D_e = 2^{\lfloor N/2 \rfloor}$). Thus bounded treewidth alone without an edge-separator capacity or bounded-valence constraint implies no bond-dimension lower bound.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+For~(1), expanding $\widehat{\Pi} P_0 P_1 \widehat{\Pi} = \widehat{\Pi} P_0 \widehat{\Pi} P_1 \widehat{\Pi} + \widehat{\Pi} P_0 (I - \widehat{\Pi}) P_1 \widehat{\Pi}$ shows that even when $[P_0, P_1] = 0$, $P_1$ scatters amplitude out of $\im\widehat{\Pi}$ into non-vacuum channels and $P_0$ returns it into $\im\widehat{\Pi}$, contributing $t^2 - t^4 > 0$ on $\ket{\chi}$. Exact $\Z[\zeta_{10}][\sqrt{t}]$ propagation in \texttt{verify.py} (Check~10) certifies~\eqref{eq:joint-cex} and the connected-chain values on $B_8, B_{12}, B_{16}$ identically. Part~(2) follows immediately from~\eqref{eq:lambda-def} since $\|G_{A,\tau}^{\mathrm{raw}}\|_{\mathrm{op}} = 1$ gives $\Lambda_A = \phi^{-1}$ while $F_A = |\braket{\Psi}{\Psi}|^2 = 1$. For~(3), iteratively eliminating the $N$ degree-$1$ leaves of $K_{1,N}$ creates zero fill edges and yields maximum elimination degree $1$ (treewidth $1$), while choosing identity leaf maps $I_2$ reproduces any $2^N$-entry amplitude table stored in the central tensor (checked explicitly via elimination on $K_{1,20}$ and direct-sum vs.\ sequential contractions for $N = 2,\dots,6$ in \texttt{verify.py}, Check~10).
+\end{proof}
+
+\begin{table}[t]
+\centering\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}llll@{}}
+\toprule
+Result / Reference & Hilbert Space & Spectral Gap / Depth & Key Mechanism \\
+\midrule
+Freedman--Larsen--Wang~\cite{flw02a,flw02b} & Fibonacci $V_{N,0}$ ($F_{N-1}$) & Qualitative density & Two-eigenvalue / Lie density \\
+Aharonov--Jones--Landau~\cite{ajl09} & Path model ($F_{N-1}$) & Poly-time Jones approx. & Temperley--Lieb Markov trace \\
+Nachtergaele~\cite{nachtergaele96}; BHH~\cite{bhh16} & Qubits $(\C^2)^{\otimes n}$ & $\Omega_t(n^{-2})$ / $O(n^2\mathrm{poly}(t))$ & Martingale + detectability \\
+Harrow--Mehraban~\cite{hm23} & Qubits $(\C^2)^{\otimes n}$ & $O(\mathrm{poly}(t)\,n^{1/d})$ depth & Detectability on $d$-grids \\
+Schuster--Haferkamp--Huang~\cite{shh25} & Qubits $(\C^2)^{\otimes n}$ & $O(\log n)$ depth & Tensor-product patch gluing \\
+\textbf{This work (Thms.~\ref{thm:flw-free-cassini}--\ref{thm:allcut-tn})} & \textbf{Fibonacci $\mathcal{H}_N$ ($F_{N+1}$)} & \textbf{$\Omega_k(1)$ / $\Theta_{k,c}(N^2)$ seq.} & \textbf{FLW-free, $(O_k)$, $\Z[u]$, Halmos} \\
+\bottomrule
+\end{tabular}
+\caption{Literature calibration contrasting tensor-product qubit $t$-designs and topological density theorems against our non-tensor-product FLW-free constant-gap Fibonacci $k$-design results.}\label{tab:lit}
+\end{table}
+
+\section{Literature Calibration, Scope, and Explicit Non-Claims}
+
+\begin{enumerate}\setlength{\itemsep}{2pt}
+\item \textbf{Comparison with prior literature (Table~\ref{tab:lit}).}
+Freedman, Larsen, and Wang~\cite{flw02a,flw02b} proved universality of the Fibonacci modular functor and topological density of Jones representations via the two-eigenvalue theorem; Theorem~\ref{thm:flw-free-cassini} establishes $\overline{\rho(\Gamma_M)}^\circ = \SU(F_{M-1}) \times \SU(F_M)$ directly from $B_3$ traces, an $8$-dimensional $\mathfrak{su}(3)$ check, and an $M \ge 5$ double commutator without importing FLW, and isolates the exact Cassini determinant threshold $k < 5 F_{M-1} F_M$. Aharonov, Jones, and Landau~\cite{ajl09} introduced the explicit path-model formulation of Jones-polynomial quantum algorithms; we work in this same path model over $\Z[u]/(u^4+u^2-1)$ to certify zero-denominator moment Hamiltonians and non-real Galois-norm bounds. Brand\~ao, Harrow, and Horodecki~\cite{bhh16} (building on Nachtergaele~\cite{nachtergaele96}) proved polynomial-size unitary $t$-designs on tensor-product qubit spaces $(\C^2)^{\otimes n}$, later sharpened in depth by Harrow and Mehraban~\cite{hm23} and brought to $O(\log n)$ depth via tensor-product patch gluing by Schuster, Haferkamp, and Huang~\cite{shh25}. Because the Fibonacci fusion space $\mathcal{H}_N$ is \emph{not} a tensor product ($\dim V_{N,0} = F_{N-1}$ with non-local fusion constraints), neither standard Pauli/qubit decompositions nor naive independent patch gluing apply directly; Theorem~\ref{thm:overlap-ok} resolves the fusion-categorical overlap via a formal orthogonal-label synthesis map $T$, and Theorem~\ref{thm:constant-gap}(2) eliminates recursive bisection losses via Halmos's two-subspace bound~\cite{halmos69} to achieve a uniform $\Omega_k(1)$ gap and sharp $\Theta_{k,c}(N^2)$ sequential mixing for operator-norm error $e^{-cN}$. Whether sublinear-depth Fibonacci designs exist under weaker additive or diamond-norm error remains an open problem.
+\item \textbf{Executable zero-float verification.} Every finite algebraic, matrix, Gram, Stirling, $LDL^\top$, separator, and counterexample verification cited in Sections~2--5 is reproduced in the bundled pure-stdlib Python script \texttt{verify.py} using $100\%$ exact integer, rational (\texttt{Fraction}), $\Z[u]$, $\Q(u)$, $\Q(\zeta, u)$, and $\Z[\zeta_{10}][\sqrt{t}]$ arithmetic with zero floating-point operations and zero \texttt{assert} statements (all guards raise \texttt{RuntimeError} explicitly under \texttt{python -O -u -B -W error}).
+\item \textbf{Explicit non-claims and open boundaries.}
+\begin{itemize}\setlength{\itemsep}{1pt}
+\item \textbf{Ordinary $\BPP$ versus $\BQP$ remains strictly open.} The all-cut entanglement contractions, fixed-order anti-concentration bounds, and tensor-network lower bounds in Theorems~\ref{thm:mixing-pt}--\ref{thm:allcut-tn} constrain restricted state-representation classes (routing-factorized bounded-valence / bounded-separator tensor networks and fixed-budget adaptive sums); they do \emph{not} establish unconditional lower bounds against arbitrary classical $\BPP$ decision algorithms, which are not forced to construct states or low-rank tensor networks.
+\item \textbf{Conservative base-gap constant.} Although $\Delta_*(k) \ge B_*^{-4 d_*}$ is explicit and unconditional, it is doubly exponential in $k$ and not intended as a practical finite-$N$ constant.
+\item \textbf{Informal AI-assisted preprint.} Proofs, exposition, and executable checks were developed with AI assistance; formal coverage is zero (see \texttt{lean-certification-plan.md}), and this manuscript has not undergone external human peer review.
+\end{itemize}
+\end{enumerate}
+
+\begin{thebibliography}{9}
+
+\bibitem{ajl09}
+D.~Aharonov, V.~Jones, and Z.~Landau,
+\emph{A polynomial quantum algorithm for approximating the Jones polynomial},
+Algorithmica \textbf{55} (2009), no.~3, 395--421, \href{https://arxiv.org/abs/quant-ph/0511096}{arXiv:quant-ph/0511096}.
+
+\bibitem{bhh16}
+F.~G.~S.~L.~Brand\~ao, A.~W.~Harrow, and M.~Horodecki,
+\emph{Local random quantum circuits are approximate polynomial-designs},
+Commun.\ Math.\ Phys.\ \textbf{346} (2016), no.~2, 397--434, \href{https://arxiv.org/abs/1208.0692}{arXiv:1208.0692}.
+
+\bibitem{flw02a}
+M.~H.~Freedman, M.~J.~Larsen, and Z.~Wang,
+\emph{A modular functor which is universal for quantum computation},
+Commun.\ Math.\ Phys.\ \textbf{227} (2002), no.~3, 605--622, \href{https://arxiv.org/abs/quant-ph/0001108}{arXiv:quant-ph/0001108}.
+
+\bibitem{flw02b}
+M.~H.~Freedman, M.~J.~Larsen, and Z.~Wang,
+\emph{The two-eigenvalue problem and density of Jones representation of braid groups},
+Commun.\ Math.\ Phys.\ \textbf{228} (2002), no.~1, 177--199, \href{https://arxiv.org/abs/math/0103200}{arXiv:math/0103200}.
+
+\bibitem{halmos69}
+P.~R.~Halmos,
+\emph{Two subspaces},
+Trans.\ Amer.\ Math.\ Soc.\ \textbf{144} (1969), 381--389.
+
+\bibitem{hm23}
+A.~W.~Harrow and S.~Mehraban,
+\emph{Approximate unitary $t$-designs by short random quantum circuits using nearest-neighbor and long-range gates},
+Commun.\ Math.\ Phys.\ \textbf{401} (2023), no.~2, 1531--1626, \href{https://arxiv.org/abs/1809.06957}{arXiv:1809.06957}.
+
+\bibitem{nachtergaele96}
+B.~Nachtergaele,
+\emph{The spectral gap for some spin chains with discrete symmetry breaking},
+Commun.\ Math.\ Phys.\ \textbf{175} (1996), no.~3, 565--606, \href{https://arxiv.org/abs/cond-mat/9410110}{arXiv:cond-mat/9410110}.
+
+\bibitem{shh25}
+T.~Schuster, J.~Haferkamp, and H.-Y.~Huang,
+\emph{Random unitaries in extremely low depth},
+Science \textbf{389} (2025), no.~6755, 92--96, \href{https://arxiv.org/abs/2407.07754}{arXiv:2407.07754}.
+
+\end{thebibliography}
+
+\end{document}

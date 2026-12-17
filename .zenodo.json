@@ -1,0 +1,67 @@
+{
+  "title": "Constant-Gap Fibonacci Anyon Unitary k-Designs in Quadratic Depth Without Projective-Density Imports and All-Cut Tensor-Network Obstructions",
+  "upload_type": "publication",
+  "publication_type": "preprint",
+  "description": "<p>We construct approximate unitary k-designs on the non-tensor-product N-strand Fibonacci anyon fusion space H_N = V_{N,0} + V_{N,tau} (dim V_{N,0} = F_{N-1}, dim V_{N,tau} = F_N) with a uniform N-independent physical spectral gap Omega_k(1) and sharp quadratic sequential braid length Theta_{k,c}(N^2), completely avoiding external Freedman-Larsen-Wang (FLW) projective-density imports. Working over Z[u]/(u^4+u^2-1) (u = phi^{-1/2}), we give an elementary self-contained proof that the squared-braid subgroup Gamma_M generates a dense subgroup of SU(F_{M-1}) x SU(F_M) for every M >= 4 via a B_3 Galois-conjugate trace criterion, an 8-dimensional su(3) Lie closure on V_{4,tau}, and an inductive M >= 5 block double commutator, and prove the exact Cassini determinant resonance threshold ker H_M^{(k)} = im P_M^{(k)} iff k < 5 F_{M-1} F_M (30 on B_4, 75 > 64 on B_5). We prove a factorial-free general-k overlapping-interval bound ||P_{AB}^{(k)} P_{BC}^{(k)} - P_{ABC}^{(k)}||_op < 10^{-3} for |A|,|B|,|C| >= m_0(k) = min{m >= 6 : F_{m-1} >= 2^{12} k^2} via a 64-case weighted recoupling identity, a formal orthogonal-label synthesis map T, and Weierstrass-Gershgorin permutation Gram bounds. Combining exact Z[u] integrality and non-real Galois-embedding bounds (||sigma(F)||_F^2 = 2 phi^3 < 9 with embedding-invariant rank and no binomial factor) gives an explicit (though astronomically conservative) base gap Delta_*(k) >= B_*^{-4 d_*}, which overlapping block pairs and Halmos's anticommutator bound (K^2 >= (499/500) K) lift to gap(H_N^{(k)}) >= (499/1000) Delta_*(k) = Omega_k(1), collapsing recursive-bisection O_k(N^8) mixing to sharp Theta_{k,c}(N^2) sequential length. At k = 64 and error e^{-64N}, this certifies fixed-order Porter-Thomas moments (j <= 64), Paley-Zygmund anti-concentration (Pr[Z >= 1/2] >= 1/8 - o(1)), and simultaneous exponential entanglement contraction Lambda_A(W_N) < (9/10)^{min(|A|, N-|A|)} across all 2^N - 2 cuts, forcing restored sector-weighted (phi C) tensor-network bond-dimension lower bounds across MPS, bounded-degree TTN, 1D MERA, 2D PEPS, and d-grids, paired explicitly with three sharp counterexamples: joint split-cup compression failure (t^2 != t^4), unweighted tau-sector rank-1 refutation (F_A = 1 > phi^{-1}), and unbounded-valence treewidth-1 star tensors.</p><p>Ordinary BPP versus BQP remains strictly open. Nothing here proves unconditional classical simulation or circuit lower bounds against arbitrary BPP algorithms. This is an informal AI-assisted mathematical preprint with 100% zero-float pure-stdlib Python checks, not Lean certification or human peer review.</p>",
+  "creators": [
+    {
+      "name": "Fredriksen, Daniel",
+      "affiliation": "Quantyra Inc.",
+      "orcid": "0009-0002-9123-7435"
+    }
+  ],
+  "license": "CC-BY-4.0",
+  "version": "1.0.0",
+  "keywords": [
+    "Fibonacci anyons",
+    "unitary k-designs",
+    "spectral gap",
+    "braid group representations",
+    "Halmos two-subspace theorem",
+    "Porter-Thomas anti-concentration",
+    "tensor-network lower bounds"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "10.48550/arXiv.quant-ph/0001108",
+      "scheme": "doi",
+      "relation": "references"
+    },
+    {
+      "identifier": "10.48550/arXiv.math/0103200",
+      "scheme": "doi",
+      "relation": "references"
+    },
+    {
+      "identifier": "10.48550/arXiv.quant-ph/0511096",
+      "scheme": "doi",
+      "relation": "references"
+    },
+    {
+      "identifier": "10.48550/arXiv.cond-mat/9410110",
+      "scheme": "doi",
+      "relation": "references"
+    },
+    {
+      "identifier": "10.48550/arXiv.1208.0692",
+      "scheme": "doi",
+      "relation": "references"
+    },
+    {
+      "identifier": "10.48550/arXiv.1809.06957",
+      "scheme": "doi",
+      "relation": "references"
+    },
+    {
+      "identifier": "10.48550/arXiv.2407.07754",
+      "scheme": "doi",
+      "relation": "references"
+    },
+    {
+      "identifier": "https://github.com/Quantyra/fibonacci-anyon-k-designs/tree/v1.0.0",
+      "scheme": "url",
+      "relation": "isSupplementedBy"
+    }
+  ],
+  "publication_date": "2026-12-17"
+}
