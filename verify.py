@@ -894,11 +894,14 @@ def run_check_2_cassini_and_b4_gap():
     check(ev6 != _C8_ONE, "k=6 imbalance not invariant")
     check(((-1) ** 15) == -1, "central phase (i*I_2, I_3) excludes Psi_30 from U(2)xU(3) commutant")
 
-    # Elementary 2-copy qubit gap 4 - 6t > 1/4 and 16-sector B_4 exact Z[u] + Q(sqrt(t)) LDL^T gap in (1259/10000, 1260/10000)
+    # Elementary 2-copy qubit gap 4 - 6t > 1/4 (|P_2(1-2t)| > |P_1(1-2t)|) and 16-sector B_4 exact LDL^T gap in (1259/10000, 1260/10000)
     u_ax = _q5_sub(_Q5_ONE, (0, 0, 2, 0, 1))
+    p1_abs = (-1, 0, 2, 0, 1)
+    check(u_ax == (1, 0, -2, 0, 1) and _q5_sign(u_ax) < 0 and _q5_add(u_ax, p1_abs) == _Q5_ZERO, "|P_1(1-2t)| == 2t - 1")
     p2_u = _q5_scale_frac(Fraction(1, 2), _q5_sub(_q5_scale_frac(Fraction(3, 1), _q5_mul(u_ax, u_ax)), _Q5_ONE))
     check(p2_u == (7, 0, -12, 0, 1), "P_2(1-2t) == 7 - 12t")
     ov = (-7, 0, 12, 0, 1)
+    check(_q5_sign(_q5_sub(ov, p1_abs)) > 0, "|P_2(1-2t)| - |P_1(1-2t)| == 10t - 6 > 0")
     gap_q = (4, 0, -6, 0, 1)
     check(_q5_sign(_q5_sub((1, 0, 0, 0, 2), ov)) > 0, "12t - 7 < 1/2")
     check(_q5_sign(_q5_sub(gap_q, (1, 0, 0, 0, 4))) > 0, "4 - 6t > 1/4")
@@ -1448,7 +1451,7 @@ def run_check_4_overlap_ok_and_finite_synthesis():
                     acc = _q5_add(acc, _q5_mul(_q5_from_zu(k_phys_zu[r][i]), tmp_m[r][j]))
             val = _q5_sub(_q5_from_frac(g_bc_un[i][j] * Fraction(1, 4)), acc)
             m_psd_un[i][j] = m_psd_un[j][i] = val
-    # Exact rational minimal-idempotent block-diagonalization helper (certified directly via U^T U & U^T M U)
+    # Invertible rational basis adapted to mutually orthogonal isotypic blocks (certifying PSD via congruence)
     s3_idems = (
         (((0, 1, 2), 1), ((1, 0, 2), 1), ((2, 1, 0), 1), ((0, 2, 1), 1), ((1, 2, 0), 1), ((2, 0, 1), 1)),
         (((0, 1, 2), 1), ((1, 0, 2), -1), ((2, 1, 0), -1), ((0, 2, 1), -1), ((1, 2, 0), 1), ((2, 0, 1), 1)),
@@ -1830,8 +1833,8 @@ def run_check_5_algebraic_integer_base_gap():
             base_pairs += 1
         for r_val in (1, d_star):
             check(3 * r_val + (r_val - 1) == 4 * r_val - 1 < 4 * d_star, "Galois exponent 4r - 1 < 4 d_*")
-    check(base_pairs == 224, "all 224 (k, M) arithmetic/exponent bound checks verified")
-    return "F^2=I_2 in Z[u]; sigma(F)^dag sigma(F) det=1, tr=2phi^3<9; 25x25 P_2^(1); B_4 ranks; 224 bound checks"
+    check(base_pairs == 224, "all 224 (k, M) dimension-bound inequalities & extremal rank exponent relations verified")
+    return "F^2=I_2 in Z[u]; sigma(F)^dag sigma(F) det=1, tr=2phi^3<9; 25x25 P_2^(1); B_4 ranks; 224 dim-bound & extremal-rank checks"
 
 
 # =============================================================================
@@ -2029,8 +2032,8 @@ def run_check_6_block_partitions_and_halmos():
         [_q5_sub(_q5_scale_frac(dl_rhs, _q5_sub(_q5_from_frac(Fraction(1 if i == j else 0, 1)), p_haar_b4[i][j])), dtd_b4[i][j]) for j in range(25)]
         for i in range(25)
     ])
-    check(ok_dl, "B_4 k=1 brickwork detectability bound ||D - P||_op^2 <= (1 + gamma/4)^-1")
-    return "2,016 block partitions; Halmos poly & s=3,4,5 LDL^T (K^2 >= 499/500 K, c=3/5 ctrl); B_4 brickwork DL; bisection 1/4 & 999/2000"
+    check(ok_dl, "B_4 k=1 numerical brickwork detectability consequence ||D - P||_op^2 <= 40/43 (from gap >= 3/10)")
+    return "2,016 block partitions; Halmos poly & s=3,4,5 LDL^T (K^2 >= 499/500 K, c=3/5 ctrl); B_4 DL <= 40/43; bisection 1/4 & 999/2000"
 
 
 # =============================================================================
@@ -2352,7 +2355,7 @@ def run_check_9_weighted_separators_and_architectures():
     alpha_st = Fraction(1, 1) + k_st * beta_st
     diff_st = [alpha_st * r1_st[i] - beta_st * r2_st[i] for i in range(16)]
     check(sum(x * x for x in diff_st) == 1 and _frac_rank(unfold_cut(diff_st, (0, 1), (2, 3))) == 2 and (abs(alpha_st) + abs(beta_st)) > 600, "rank-1->2 cancellation witness")
-    return "8D routed CS; phi*C chain (C=1,2); illustrative MPS/TTN/MERA/PEPS/3D separator sizes; adaptive l1>600 witness"
+    return "8D routed CS; phi*C chain (C=1,2); illustrative MPS/TTN/MERA/PEPS/3D separator counts; 4-qubit adaptive l1>600 witness"
 
 
 # =============================================================================
@@ -2490,6 +2493,23 @@ def run_check_10_three_counterexamples():
         check(prob_zt(conn, ()) == (1, 0), f"B_{n_str} connected chain unit norm")
         check(measure_cups(n_str, conn, (0,)) == e_zt and measure_cups(n_str, conn, (1,)) == i_zt, f"B_{n_str} connected chain single cups")
         check(measure_cups(n_str, conn, (0, 1)) == j_zt and measure_cups(n_str, conn, (0, 2)) == ei_zt and j_zt != ei_zt, f"B_{n_str} connected chain correlation")
+
+    # Negative regression test: positive complementary braid shuffles do NOT preserve Schmidt spectra (N = 6)
+    omega6 = {tuple(idx & 1 for idx in range(7)): ((1, 0, 0, 0), (0, 0, 0, 0))}
+    chi6 = apply_braid(omega6, (2,) * 9)
+    mask_s6 = (1 << 0) | (1 << 2)
+    mask_a6 = (1 << 1) | (1 << 3) | (1 << 4) | (1 << 5)
+    shuf_s6 = stable_shuffle(6, mask_s6)
+    shuf_a6 = stable_shuffle(6, mask_a6)
+    check(shuf_s6 == (2,) and shuf_a6 == (1, 3, 2, 4, 3, 5, 4), "N=6 complementary shuffle words exact")
+    p0_s6 = prob_zt(apply_braid(chi6, shuf_s6), (2,))
+    p0_a6 = prob_zt(apply_braid(chi6, shuf_a6), (4,))
+    check(p0_s6 == (1, 0) and p0_a6 == t4_zt and p0_s6 != p0_a6, "N=6 complementary routes disagree: p0=1 vs p0=t^4")
+    t4_q5 = (2, 0, -3, 0, 1)
+    t_one_minus_t4 = _q5_mul(_Q5_T, _q5_sub(_Q5_ONE, t4_q5))
+    check(_q5_sign(_q5_sub(_Q5_ONE, t4_q5)) > 0 and _q5_sign(_q5_sub(_Q5_ONE, t_one_minus_t4)) > 0, "N=6 opposite route Lambda < 1 == Lambda_S")
+    check(stable_shuffle(6, (1 << 0) | (1 << 1) | (1 << 2)) == (), "balanced prefix containing strand 1 has trivial shuffle Sigma = I")
+    check(stable_shuffle(6, (1 << 3) | (1 << 4) | (1 << 5)) != (), "balanced suffix shuffle is nontrivial (Sigma != I)")
 
     # Full exact routed-vacuum compression check across ALL basis states & split cups for N = 8, 12, 16 (232,302 entries):
     # Pi_{V_0} Sigma_A rho(sigma_{2j+1}) Sigma_A^dag Pi_{V_0} == [R_tau + (R_0 - R_tau) t^2] Pi_{V_0}
@@ -2729,7 +2749,7 @@ def run_check_10_three_counterexamples():
         cur = contract_star_seq(gen_center, gen_leaves, n_l)
         direct = contract_star_direct(gen_center, gen_leaves, n_l)
         check(cur == direct and cur[0] == exp_amp0, f"star contraction n={n_l} matches direct sum (amp0={exp_amp0})")
-    return "(a) B_8,B_12,B_16 t^2!=t^4 & 232,302 compression entries; (b) Q(sqrt(t)) normalized witnesses; (c) K_{1,20} & id/non-id star contractions"
+    return "(a) B_8,B_12,B_16 t^2!=t^4, 232,302 comp & N=6 comp-route ctrl; (b) Q(sqrt(t)) witnesses; (c) K_{1,20} & id/non-id star"
 
 
 def main():
