@@ -146,12 +146,22 @@ def _q5_from_zu(z, d=1):
     return _q5_norm(z[0], z[1], z[2], z[3], d)
 
 
+def _q5_check_den(d):
+    if d == 0:
+        raise ZeroDivisionError("zero denominator in Q(sqrt(t))")
+    if d < 0:
+        raise ValueError("Q(sqrt(t)) denominator must be strictly positive")
+
+
 def _q5_add(x, y):
+    d1, d2 = x[4], y[4]
+    if d1 <= 0 or d2 <= 0:
+        _q5_check_den(d1)
+        _q5_check_den(d2)
     if x == _Q5_ZERO:
         return y
     if y == _Q5_ZERO:
         return x
-    d1, d2 = x[4], y[4]
     if d1 == d2:
         return _q5_norm(x[0] + y[0], x[1] + y[1], x[2] + y[2], x[3] + y[3], d1)
     g = gcd(d1, d2)
@@ -167,11 +177,14 @@ def _q5_add(x, y):
 
 
 def _q5_sub(x, y):
+    d1, d2 = x[4], y[4]
+    if d1 <= 0 or d2 <= 0:
+        _q5_check_den(d1)
+        _q5_check_den(d2)
     if y == _Q5_ZERO:
         return x
     if x == _Q5_ZERO:
-        return (-y[0], -y[1], -y[2], -y[3], y[4])
-    d1, d2 = x[4], y[4]
+        return (-y[0], -y[1], -y[2], -y[3], d2)
     if d1 == d2:
         return _q5_norm(x[0] - y[0], x[1] - y[1], x[2] - y[2], x[3] - y[3], d1)
     g = gcd(d1, d2)
@@ -187,14 +200,20 @@ def _q5_sub(x, y):
 
 
 def _q5_scale_frac(f, x):
+    dx = x[4]
+    if dx <= 0:
+        _q5_check_den(dx)
     if f == 0 or x == _Q5_ZERO:
         return _Q5_ZERO
-    return _q5_norm(f.numerator * x[0], f.numerator * x[1], f.numerator * x[2], f.numerator * x[3], f.denominator * x[4])
+    return _q5_norm(f.numerator * x[0], f.numerator * x[1], f.numerator * x[2], f.numerator * x[3], f.denominator * dx)
 
 
 def _q5_mul(x, y):
     a0, a1, a2, a3, dx = x
     b0, b1, b2, b3, dy = y
+    if dx <= 0 or dy <= 0:
+        _q5_check_den(dx)
+        _q5_check_den(dy)
     if a1 == 0 and a3 == 0 and b1 == 0 and b3 == 0:
         return _q5_norm_qt(a0 * b0 + a2 * b2, a0 * b2 + a2 * b0 - a2 * b2, dx * dy)
     c0 = a0 * b0 + a1 * b3 + a2 * b2 + a3 * b1 - a3 * b3
@@ -220,7 +239,7 @@ def _q5_sign(x):
     """Exact ordered-field sign in {-1, 0, +1} of x in Q(sqrt(t)) (requires d > 0)."""
     x0, x1, x2, x3, d = x
     if d <= 0:
-        raise ValueError("Q(sqrt(t)) denominator must be strictly positive")
+        _q5_check_den(d)
     sa = _qt_sign_int(x0, x2)
     sb = _qt_sign_int(x1, x3)
     if sa == 0 and sb == 0:
@@ -238,6 +257,8 @@ def _q5_sign(x):
 
 def _q5_inv(x):
     x0, x1, x2, x3, d = x
+    if d <= 0:
+        _q5_check_den(d)
     if x0 == 0 and x1 == 0 and x2 == 0 and x3 == 0:
         raise ZeroDivisionError("division by zero in Q(sqrt(t))")
     if x1 == 0 and x3 == 0:
@@ -420,12 +441,23 @@ def _frac_ldlt_psd(mat):
 
 
 def _run_defensive_negative_tests():
-    """Verify fail-closed guards for zero denominators, malformed matrices, and indefinite off-diagonals."""
+    """Verify fail-closed guards for zero/negative denominators, malformed matrices, and indefinite off-diagonals."""
     for fn, args, exc_t, label in (
         (_q5_norm, (0, 0, 0, 0, 0), ZeroDivisionError, "_q5_norm zero-num zero-den"),
         (_q5_norm, (1, 0, 0, 0, 0), ZeroDivisionError, "_q5_norm nonzero-num zero-den"),
         (_q5_norm_qt, (0, 0, 0), ZeroDivisionError, "_q5_norm_qt zero-num zero-den"),
-        (_q5_sign, ((1, 0, 0, 0, 0),), ValueError, "_q5_sign zero den"),
+        (_q5_inv, ((1, 0, 0, 0, 0),), ZeroDivisionError, "_q5_inv zero den"),
+        (_q5_inv, ((1, 0, 0, 0, -1),), ValueError, "_q5_inv negative den"),
+        (_q5_inv, ((0, 0, 0, 0, 1),), ZeroDivisionError, "_q5_inv zero element"),
+        (_q5_add, (_Q5_ZERO, (1, 0, 0, 0, 0)), ZeroDivisionError, "_q5_add fast-path zero den"),
+        (_q5_add, (_Q5_ZERO, (1, 0, 0, 0, -1)), ValueError, "_q5_add fast-path negative den"),
+        (_q5_sub, ((1, 0, 0, 0, 0), _Q5_ZERO), ZeroDivisionError, "_q5_sub fast-path zero den"),
+        (_q5_sub, (_Q5_ZERO, (1, 0, 0, 0, -1)), ValueError, "_q5_sub fast-path negative den"),
+        (_q5_scale_frac, (Fraction(0, 1), (1, 0, 0, 0, 0)), ZeroDivisionError, "_q5_scale_frac fast-path zero den"),
+        (_q5_scale_frac, (Fraction(0, 1), (1, 0, 0, 0, -1)), ValueError, "_q5_scale_frac fast-path negative den"),
+        (_q5_mul, (_Q5_ONE, (1, 0, 0, 0, 0)), ZeroDivisionError, "_q5_mul zero den"),
+        (_q5_mul, (_Q5_ONE, (1, 0, 0, 0, -1)), ValueError, "_q5_mul negative den"),
+        (_q5_sign, ((1, 0, 0, 0, 0),), ZeroDivisionError, "_q5_sign zero den"),
         (_q5_sign, ((1, 0, 0, 0, -1),), ValueError, "_q5_sign negative den"),
         (_q5_ldlt_psd, ([[_Q5_ONE, _Q5_ZERO]],), ValueError, "_q5_ldlt_psd non-square"),
         (_q5_ldlt_psd, ([[_Q5_ONE, _Q5_ONE], [_Q5_ZERO, _Q5_ONE]],), ValueError, "_q5_ldlt_psd nonsymmetric"),
@@ -658,6 +690,44 @@ def _partition_blocks(n_val, m_val):
 def run_check_1_flw_free_generation():
     t2 = _z5_mul(_Z5_T, _Z5_T)
     check(_z5_add(t2, _Z5_T) == _Z5_ONE, "t^2 + t == 1 in Q(zeta_5)")
+
+    # AJL Temperley-Lieb convention conversion check: A = zeta = e^{2*pi*i/5}, d = -A^2 - A^{-2} = phi = 1 + t,
+    # rho_A(sigma_j) = A E_j + A^{-1} I = -rho(sigma_j), so rho_A(sigma_j)^2 == rho(sigma_j)^2 identically.
+    z_phi = _z5_add(_Z5_ONE, _Z5_T)
+    z_a = _Z5_Z1
+    z_ainv = _Z5_Z4
+    z_a3 = _Z5_Z3
+    check(_z5_scale(Fraction(-1, 1), _z5_add(_Z5_Z2, _Z5_Z3)) == z_phi, "AJL loop parameter -A^2 - A^{-2} == phi")
+    # On V_{3,tau}, E_2 = phi * F diag(1, 0) F = [[t, u], [u, 1]], R_0 = A^3, R_tau = -A^{-1}
+    c_phi = (z_phi, _Z5_ZERO)
+    c_a = (z_a, _Z5_ZERO)
+    c_ainv = (z_ainv, _Z5_ZERO)
+    c_r0 = (z_a3, _Z5_ZERO)
+    c_rt = (_z5_scale(Fraction(-1, 1), z_ainv), _Z5_ZERO)
+    c_t = (_Z5_T, _Z5_ZERO)
+    c_t2 = (t2, _Z5_ZERO)
+    c_u = (_Z5_ZERO, _Z5_ONE)
+    e2_mat = ((c_t, c_u), (c_u, _C8_ONE))
+    for i in range(2):
+        for j in range(2):
+            e2_sq_ij = _c8_add(_c8_mul(e2_mat[i][0], e2_mat[0][j]), _c8_mul(e2_mat[i][1], e2_mat[1][j]))
+            check(e2_sq_ij == _c8_mul(c_phi, e2_mat[i][j]), f"AJL E_2^2 == phi * E_2 at ({i},{j})")
+    rho_a_s2 = (
+        (_c8_add(_c8_mul(c_a, c_t), c_ainv), _c8_mul(c_a, c_u)),
+        (_c8_mul(c_a, c_u), _c8_add(c_a, c_ainv)),
+    )
+    rho_s2 = (
+        (_c8_add(_c8_mul(c_t2, c_r0), _c8_mul(c_t, c_rt)), _c8_mul(_c8_mul(c_t, c_u), _c8_sub(c_r0, c_rt))),
+        (_c8_mul(_c8_mul(c_t, c_u), _c8_sub(c_r0, c_rt)), _c8_add(_c8_mul(c_t, c_r0), _c8_mul(c_t2, c_rt))),
+    )
+    for i in range(2):
+        for j in range(2):
+            check(rho_s2[i][j] == _c8_neg(rho_a_s2[i][j]), f"AJL phase conversion rho(sigma_2) == -rho_A(sigma_2) at ({i},{j})")
+    for i in range(2):
+        for j in range(2):
+            s2_sq = _c8_add(_c8_mul(rho_s2[i][0], rho_s2[0][j]), _c8_mul(rho_s2[i][1], rho_s2[1][j]))
+            a2_sq = _c8_add(_c8_mul(rho_a_s2[i][0], rho_a_s2[0][j]), _c8_mul(rho_a_s2[i][1], rho_a_s2[1][j]))
+            check(s2_sq == a2_sq, f"AJL squared generator equality rho(sigma_2)^2 == rho_A(sigma_2)^2 at ({i},{j})")
     alpha = _z5_add(_z5_mul(t2, _Z5_Z1), _z5_mul(_Z5_T, _Z5_Z3))
     gamma = _z5_add(_z5_mul(_Z5_T, _Z5_Z1), _z5_mul(t2, _Z5_Z3))
     beta_u = _z5_mul(_Z5_T, _z5_sub(_Z5_Z1, _Z5_Z3))
@@ -1451,7 +1521,7 @@ def run_check_4_overlap_ok_and_finite_synthesis():
                     acc = _q5_add(acc, _q5_mul(_q5_from_zu(k_phys_zu[r][i]), tmp_m[r][j]))
             val = _q5_sub(_q5_from_frac(g_bc_un[i][j] * Fraction(1, 4)), acc)
             m_psd_un[i][j] = m_psd_un[j][i] = val
-    # Invertible rational basis adapted to mutually orthogonal isotypic blocks (certifying PSD via congruence)
+    # Invertible rational basis adapted to orthogonal rational blocks refining the isotypic decomposition (certifying PSD via congruence)
     s3_idems = (
         (((0, 1, 2), 1), ((1, 0, 2), 1), ((2, 1, 0), 1), ((0, 2, 1), 1), ((1, 2, 0), 1), ((2, 0, 1), 1)),
         (((0, 1, 2), 1), ((1, 0, 2), -1), ((2, 1, 0), -1), ((0, 2, 1), -1), ((1, 2, 0), 1), ((2, 0, 1), 1)),
@@ -1463,7 +1533,7 @@ def run_check_4_overlap_ok_and_finite_synthesis():
         (((0, 1, 2), 1), ((1, 0, 2), -1)),
     )
 
-    def build_isotypic_basis(n_dim, action_map, ket_idems, bra_idems):
+    def build_refined_block_basis(n_dim, action_map, ket_idems, bra_idems):
         blocks = []
         for k_id in ket_idems:
             for b_id in bra_idems:
@@ -1497,14 +1567,14 @@ def run_check_4_overlap_ok_and_finite_synthesis():
                                 red[k] = nv
                 if basis:
                     blocks.append(basis)
-        check(sum(len(b) for b in blocks) == n_dim, "isotypic block basis spans full dimension")
+        check(sum(len(b) for b in blocks) == n_dim, "refined orthogonal block basis spans full dimension")
         # Certify pairwise exact orthogonality between distinct blocks => U is invertible
         for bi in range(len(blocks)):
             for bj in range(bi + 1, len(blocks)):
                 for v1 in blocks[bi]:
                     for v2 in blocks[bj]:
                         dot = sum(c1 * v2[k] for k, c1 in v1.items() if k in v2)
-                        check(dot == 0, "isotypic blocks are pairwise orthogonal")
+                        check(dot == 0, "refined rational blocks are pairwise orthogonal")
         return blocks
 
     bc_un_idx = {item: idx for idx, item in enumerate(bc_un)}
@@ -1522,7 +1592,7 @@ def run_check_4_overlap_ok_and_finite_synthesis():
                 pbc2 = (tau[p_bc[sig[0]]], tau[p_bc[sig[1]]], tau[p_bc[sig[2]]])
                 perm_map.append(bc_un_idx[(pa2, pbc2, a2, y2, ap2, yp2)])
             act_un[(sig, tau)] = perm_map
-    blocks_un = build_isotypic_basis(72, act_un, s3_idems, c2_idems)
+    blocks_un = build_refined_block_basis(72, act_un, s3_idems, c2_idems)
     # Apply m_psd_un to each block vector in Q(sqrt(t)), certify U_a^T M U_b == 0 and run exact LDL^T per block
     mv_un = []
     for blk in blocks_un:
@@ -1669,7 +1739,7 @@ def run_check_4_overlap_ok_and_finite_synthesis():
                 pbc2 = (tau[pbc[sig[0]]], tau[pbc[sig[1]]], tau[pbc[sig[2]]])
                 perm_map.append(ab_m_idx[(pa2, pbc2, a2, ap2)])
             act_m[(sig, tau)] = perm_map
-    blocks_m = build_isotypic_basis(nm, act_m, s3_idems, s3_idems)
+    blocks_m = build_refined_block_basis(nm, act_m, s3_idems, s3_idems)
     mv_m = []
     for blk in blocks_m:
         blk_mv = []
@@ -2078,7 +2148,32 @@ def run_check_7_quadratic_mixing_and_porter_thomas():
             mat.append(tuple(row))
         return tuple(mat)
 
-    # 1. Explicit full-space U(D_0 + D_tau) first-moment obstruction X = Pi_0/D_0 - Pi_tau/D_tau (Blocker 1)
+    # Direct contraction <vec(W_pi), vec(diag(d_vec)) \otimes vec(I)^{\otimes(k-1)}> over all index tuples in [dim]^k
+    def direct_padded_perm_contraction(d_vec, perm):
+        dim_v = len(d_vec)
+        k_ord = len(perm)
+        acc = Fraction(0, 1)
+        if k_ord == 2:
+            for i0 in range(dim_v):
+                for i1 in range(dim_v):
+                    tup = (i0, i1)
+                    if tup[perm[0]] == i0 and tup[perm[1]] == i1:
+                        acc += d_vec[i0]
+        elif k_ord == 3:
+            for i0 in range(dim_v):
+                for i1 in range(dim_v):
+                    for i2 in range(dim_v):
+                        tup = (i0, i1, i2)
+                        if tup[perm[0]] == i0 and tup[perm[1]] == i1 and tup[perm[2]] == i2:
+                            acc += d_vec[i0]
+        else:
+            raise ValueError("direct_padded_perm_contraction supports k in {2, 3}")
+        return acc
+
+    perms2_k = tuple(permutations(range(2)))
+    perms3_k = tuple(permutations(range(3)))
+
+    # 1. Explicit full-space U(D_0 + D_tau) obstruction X = Pi_0/D_0 - Pi_tau/D_tau at k = 1, 2, 3
     for n_str in (4, 5, 6):
         paths_all = _fib_paths(n_str, -1)
         dim_all = len(paths_all)
@@ -2086,14 +2181,31 @@ def run_check_7_quadratic_mixing_and_porter_thomas():
         check(dim_all == d0_n + dt_n, "dim H_N == F_{N-1} + F_N")
         x_diag = tuple(Fraction(1, d0_n) if p[-1] == 0 else Fraction(-1, dt_n) for p in paths_all)
         check(sum(x_diag) == 0 and any(v != 0 for v in x_diag), "X = Pi_0/D_0 - Pi_tau/D_tau nonzero traceless")
+        for perm in perms2_k:
+            check(direct_padded_perm_contraction(x_diag, perm) == 0, f"B_{n_str} k=2 padded X orthogonal to W_{perm}")
+        for perm in perms3_k:
+            check(direct_padded_perm_contraction(x_diag, perm) == 0, f"B_{n_str} k=3 padded X orthogonal to W_{perm}")
         for j_gen in range(1, n_str):
             rho_sq = build_rho_sq_c8(paths_all, j_gen)
             for r in range(dim_all):
                 for c in range(dim_all):
                     if rho_sq[r][c] != _C8_ZERO:
                         check(x_diag[r] == x_diag[c], f"B_{n_str} full-space obstruction [rho(sigma_{j_gen}^2), X] == 0")
+            if n_str == 4:
+                # Explicit 25x25 k=2 Kronecker commutation [rho(sigma_j^2)^{otimes 2}, X otimes I_5] == 0 on B_4
+                for r1 in range(dim_all):
+                    for c1 in range(dim_all):
+                        m1 = rho_sq[r1][c1]
+                        if m1 == _C8_ZERO:
+                            continue
+                        for r2 in range(dim_all):
+                            for c2 in range(dim_all):
+                                m2 = rho_sq[r2][c2]
+                                if m2 != _C8_ZERO:
+                                    check(_c8_mul(m1, m2) != _C8_ZERO and x_diag[r1] == x_diag[c1], f"B_4 k=2 [rho(sigma_{j_gen}^2)^otimes2, X otimes I] == 0")
 
-    # 2. Explicit phase-conjugated braid commutators [rho(sigma_j^2), A] on B_4, B_5, B_6 + F-move support on B_8
+    # 2. Explicit phase-conjugated braid commutators [rho(sigma_j^2), A] on B_4, B_5, B_6 + F-move support on B_8,
+    #    plus explicit k = 2, 3 permutation-contraction orthogonality of padded sectorwise trial vectors
     comm_triples = 0
     for tot_q in (0, 1):
         for n_str in (4, 5, 6, 8):
@@ -2105,6 +2217,11 @@ def run_check_7_quadratic_mixing_and_porter_thomas():
             check(0 < tr_p12 < dim, "P_12^(0) nontrivial")
             a_diag = tuple(Fraction(v, 1) - Fraction(tr_p12, dim) for v in p12)
             check(sum(a_diag) == 0, "tr(A) == 0")
+            if n_str <= 6:
+                for perm in perms2_k:
+                    check(direct_padded_perm_contraction(a_diag, perm) == 0, f"B_{n_str} sec {tot_q} k=2 padded A perp W_{perm}")
+                for perm in perms3_k:
+                    check(direct_padded_perm_contraction(a_diag, perm) == 0, f"B_{n_str} sec {tot_q} k=3 padded A perp W_{perm}")
             for j_gen in range(1, n_str):
                 if n_str <= 6:
                     rho_sq = build_rho_sq_c8(paths, j_gen)
@@ -2134,7 +2251,10 @@ def run_check_7_quadratic_mixing_and_porter_thomas():
     emb_a = tuple((Fraction(p12_all[i], 1) - Fraction(tr0, 5)) if p6_all[i][-1] == 0 else Fraction(0, 1) for i in range(13))
     check(sum(emb_a[i] for i in idx0) == 0 and sum(emb_a[i] for i in idx1) == 0, "zero-embedded A orthogonal to both sector identities")
     bad_glob = tuple(Fraction(p12_all[i], 1) - Fraction(sum(p12_all), 13) for i in range(13))
-    check(sum(bad_glob[i] for i in idx0) != 0, "single global scalar subtraction leaks into sector-0 identity")
+    bad_glob_sec0 = tuple(bad_glob[i] for i in idx0)
+    check(sum(bad_glob_sec0) != 0, "single global scalar subtraction leaks into sector-0 identity")
+    check(direct_padded_perm_contraction(bad_glob_sec0, (0, 1)) != 0, "k=2 bad global subtraction leaks into sector-0 W_id")
+    check(direct_padded_perm_contraction(bad_glob_sec0, (0, 1, 2)) != 0, "k=3 bad global subtraction leaks into sector-0 W_id")
 
     prev = Fraction(1, 4)
     check(Fraction(1, 2) ** 2 == prev, "m=2 base 1/4")
@@ -2494,22 +2614,22 @@ def run_check_10_three_counterexamples():
         check(measure_cups(n_str, conn, (0,)) == e_zt and measure_cups(n_str, conn, (1,)) == i_zt, f"B_{n_str} connected chain single cups")
         check(measure_cups(n_str, conn, (0, 1)) == j_zt and measure_cups(n_str, conn, (0, 2)) == ei_zt and j_zt != ei_zt, f"B_{n_str} connected chain correlation")
 
-    # Negative regression test: positive complementary braid shuffles do NOT preserve Schmidt spectra (N = 6)
+    # Negative regression test: positive complementary braid shuffles R_S vs R_{S^c} do NOT preserve Schmidt spectra (N = 6)
     omega6 = {tuple(idx & 1 for idx in range(7)): ((1, 0, 0, 0), (0, 0, 0, 0))}
     chi6 = apply_braid(omega6, (2,) * 9)
     mask_s6 = (1 << 0) | (1 << 2)
-    mask_a6 = (1 << 1) | (1 << 3) | (1 << 4) | (1 << 5)
-    shuf_s6 = stable_shuffle(6, mask_s6)
-    shuf_a6 = stable_shuffle(6, mask_a6)
-    check(shuf_s6 == (2,) and shuf_a6 == (1, 3, 2, 4, 3, 5, 4), "N=6 complementary shuffle words exact")
-    p0_s6 = prob_zt(apply_braid(chi6, shuf_s6), (2,))
-    p0_a6 = prob_zt(apply_braid(chi6, shuf_a6), (4,))
-    check(p0_s6 == (1, 0) and p0_a6 == t4_zt and p0_s6 != p0_a6, "N=6 complementary routes disagree: p0=1 vs p0=t^4")
+    mask_sc6 = (1 << 1) | (1 << 3) | (1 << 4) | (1 << 5)
+    shuf_rs6 = stable_shuffle(6, mask_s6)
+    shuf_rsc6 = stable_shuffle(6, mask_sc6)
+    check(shuf_rs6 == (2,) and shuf_rsc6 == (1, 3, 2, 4, 3, 5, 4), "N=6 complementary shuffle words R_S and R_{S^c} exact")
+    p0_rs6 = prob_zt(apply_braid(chi6, shuf_rs6), (2,))
+    p0_rsc6 = prob_zt(apply_braid(chi6, shuf_rsc6), (4,))
+    check(p0_rs6 == (1, 0) and p0_rsc6 == t4_zt and p0_rs6 != p0_rsc6, "N=6 R_S vs R_{S^c} disagree: p0=1 vs p0=t^4")
     t4_q5 = (2, 0, -3, 0, 1)
     t_one_minus_t4 = _q5_mul(_Q5_T, _q5_sub(_Q5_ONE, t4_q5))
-    check(_q5_sign(_q5_sub(_Q5_ONE, t4_q5)) > 0 and _q5_sign(_q5_sub(_Q5_ONE, t_one_minus_t4)) > 0, "N=6 opposite route Lambda < 1 == Lambda_S")
-    check(stable_shuffle(6, (1 << 0) | (1 << 1) | (1 << 2)) == (), "balanced prefix containing strand 1 has trivial shuffle Sigma = I")
-    check(stable_shuffle(6, (1 << 3) | (1 << 4) | (1 << 5)) != (), "balanced suffix shuffle is nontrivial (Sigma != I)")
+    check(_q5_sign(_q5_sub(_Q5_ONE, t4_q5)) > 0 and _q5_sign(_q5_sub(_Q5_ONE, t_one_minus_t4)) > 0, "N=6 R_{S^c} Lambda < 1 == Lambda(R_S)")
+    check(stable_shuffle(6, (1 << 0) | (1 << 1) | (1 << 2)) == (), "balanced prefix containing strand 1 has canonical route Sigma_A = R_A = I")
+    check(stable_shuffle(6, (1 << 3) | (1 << 4) | (1 << 5)) != (), "balanced suffix shuffle R_{A^c} is nontrivial (R_{A^c} != I)")
 
     # Full exact routed-vacuum compression check across ALL basis states & split cups for N = 8, 12, 16 (232,302 entries):
     # Pi_{V_0} Sigma_A rho(sigma_{2j+1}) Sigma_A^dag Pi_{V_0} == [R_tau + (R_0 - R_tau) t^2] Pi_{V_0}
@@ -2673,7 +2793,10 @@ def run_check_10_three_counterexamples():
     check(lam_mix == _q5_scale_frac(Fraction(1, 4), _Q5_T), "mixed witness derives exact Lambda_A == t/4 > 1/8")
 
     # (c) Unbounded-valence star-tensor K_{1,20} (treewidth 1, minimum leaf-subset cut min(|A|, N-|A|))
-    phi_hi = Fraction(89, 55)
+    # Use lower bound phi_lo = 144/89 < phi so 1/phi < 1/phi_lo = 89/144 certifies the upper bound in the sound direction
+    phi_lo = Fraction(144, 89)
+    inv_phi_ub = Fraction(1, 1) / phi_lo
+    check(phi_lo * phi_lo - phi_lo - 1 < 0 and inv_phi_ub == Fraction(89, 144), "144/89 < phi => 1/phi < 89/144")
     e_star = tuple((0, lv) for lv in range(1, 21))
     adj = {v: set() for v in range(21)}
     for u, v in e_star:
@@ -2697,7 +2820,8 @@ def run_check_10_three_counterexamples():
         cut_hub_in_a = sum(1 for u, v in e_star if (u in (leaf_a | {0})) != (v in (leaf_a | {0})))
         cut_hub_in_b = sum(1 for u, v in e_star if (u in leaf_a) != (v in leaf_a))
         check(min(cut_hub_in_a, cut_hub_in_b) == min(s_leaf, 20 - s_leaf), f"K_{{1,20}} min cut == min(|A|,20-|A|) at |A|={s_leaf}")
-    check(tw_star == 1 and Fraction(2 ** 10, 1) > (Fraction(1, 1) / phi_hi) * (Fraction(10, 9) ** 10), "K_{1,20} tw==1, balanced cut==10")
+    check(tw_star == 1 and Fraction(2 ** 10, 1) > inv_phi_ub * (Fraction(10, 9) ** 10), "K_{1,20} tw==1, 2^10 > (89/144)*(10/9)^10 > phi^{-1}*(10/9)^10")
+    check(_q5_sign(_q5_sub(_q5_from_frac(Fraction(2 ** 10, 1)), _q5_scale_frac(Fraction(10, 9) ** 10, _Q5_T))) > 0, "K_{1,20} exact Q(sqrt(t)) 2^10 > phi^{-1}*(10/9)^10")
 
     def contract_star_seq(center_tbl, leaves_mats, n_l):
         tbl_len = 1 << n_l
