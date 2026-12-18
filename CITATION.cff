@@ -1,26 +1,33 @@
 cff-version: "1.2.0"
 message: "Please cite this informal preprint when using these results. Ordinary BPP versus BQP remains strictly open; not Lean-certified or peer-reviewed."
-title: "Constant-Gap Charge-Preserving Fibonacci Anyon k-Designs in Quadratic Sequential Length Without Projective-Density Imports: Unconditional Prefix-MPS and Conditional Routed-Cut Tensor-Network Obstructions"
+title: "Constant-Gap Charge-Preserving Fibonacci Anyon k-Designs in Quadratic Sequential Length Without Projective-Density Imports: Unconditional Prefix-MPS and Planar Binary TTN, Conditional Multi-Wire Planar, and Non-Contiguous Braided-Routing Obstructions"
 authors:
   - family-names: Fredriksen
     given-names: Daniel
     affiliation: Quantyra Inc.
     orcid: "https://orcid.org/0009-0002-9123-7435"
-version: "1.0.0"
-doi: "10.5281/zenodo.25362436"
+version: "2.0.0"
+doi: "10.5281/zenodo.25362435"
+identifiers:
+  - type: doi
+    value: "10.5281/zenodo.25362435"
+    description: "Zenodo concept DOI representing all versions of this preprint"
+  - type: doi
+    value: "10.5281/zenodo.25362436"
+    description: "Zenodo version DOI for prior v1.0.0 release"
 license: CC-BY-4.0
 url: "https://github.com/Quantyra/fibonacci-anyon-k-designs"
 repository-code: "https://github.com/Quantyra/fibonacci-anyon-k-designs"
-date-released: "2026-12-17"
+date-released: "2026-12-18"
 
 preferred-citation:
   type: unpublished
-  title: "Constant-Gap Charge-Preserving Fibonacci Anyon k-Designs in Quadratic Sequential Length Without Projective-Density Imports: Unconditional Prefix-MPS and Conditional Routed-Cut Tensor-Network Obstructions"
+  title: "Constant-Gap Charge-Preserving Fibonacci Anyon k-Designs in Quadratic Sequential Length Without Projective-Density Imports: Unconditional Prefix-MPS and Planar Binary TTN, Conditional Multi-Wire Planar, and Non-Contiguous Braided-Routing Obstructions"
   authors:
     - family-names: Fredriksen
       given-names: Daniel
       affiliation: Quantyra Inc.
       orcid: "https://orcid.org/0009-0002-9123-7435"
   year: 2026
-  doi: "10.5281/zenodo.25362436"
-  notes: "Informal AI-assisted mathematical preprint with 100% zero-float executable Python checks; not Lean-formalized or peer-reviewed; ordinary BPP versus BQP remains strictly open."
+  doi: "10.5281/zenodo.25362435"
+  notes: "Version 2.0.0 (superseding v1.0.0 DOI 10.5281/zenodo.25362436). Informal AI-assisted mathematical preprint with 100% zero-float executable pure-stdlib Python checks (with syntactic AST rejection guard); not Lean-formalized or peer-reviewed; ordinary BPP versus BQP remains strictly open."

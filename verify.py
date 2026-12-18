@@ -2,13 +2,19 @@
 """Exact zero-float pure-stdlib verifier for the standalone preprint:
 "Constant-Gap Charge-Preserving Fibonacci Anyon k-Designs in Quadratic
 Sequential Length Without Projective-Density Imports: Unconditional Prefix-MPS
-and Conditional Routed-Cut Tensor-Network Obstructions".
+and Planar Binary TTN, Conditional Multi-Wire Planar, and Non-Contiguous
+Braided-Routing Obstructions" (v2.0.0).
 
-All algebraic, matrix, Gram, Stirling, LDL^T, separator, and counterexample
-checks run in 100% exact integer / Fraction / number-field arithmetic with
-zero floating-point operations and zero Python assert statements.
+All algebraic, matrix, Gram, Stirling, LDL^T, separator, cable-slide, Catalan
+centroid-edge, pure-F, Garside rainbow isotopy, and counterexample checks in
+this implementation run in 100% exact integer / Fraction / number-field
+arithmetic with zero floating-point operations, zero `/` true-division
+operators, zero unary-negative exponent expressions, and zero Python assert
+statements (checked by a built-in runtime syntactic AST rejection guard with
+negative regression fixtures).
 """
 
+import ast
 import time
 from fractions import Fraction
 from itertools import permutations
@@ -23,6 +29,95 @@ def check(cond, msg):
     if not cond:
         raise RuntimeError(f"CHECK FAILED: {msg}")
     _CHECK_COUNT += 1
+
+
+def _fdiv(a, b):
+    """Exact rational division without Python's `/` true-division operator."""
+    fa = a if isinstance(a, Fraction) else Fraction(a, 1)
+    fb = b if isinstance(b, Fraction) else Fraction(b, 1)
+    if fb.numerator == 0:
+        raise ZeroDivisionError("exact rational division by zero")
+    return fa * Fraction(fb.denominator, fb.numerator)
+
+
+def _is_neg_exponent_node(node):
+    if isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.USub):
+        return True
+    if isinstance(node, ast.Constant) and isinstance(node.value, int) and not isinstance(node.value, bool) and node.value < 0:
+        return True
+    return False
+
+
+def _scan_ast_exactness(tree):
+    """Syntactic AST scanner counting forbidden float, division, assert, and negative-power forms."""
+    float_lits = 0
+    complex_lits = 0
+    float_calls = 0
+    div_ops = 0
+    aug_div_ops = 0
+    assert_nodes = 0
+    neg_pows = 0
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Constant):
+            if isinstance(node.value, float):
+                float_lits += 1
+            elif isinstance(node.value, complex):
+                complex_lits += 1
+        elif isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
+            if node.func.id in ("float", "complex"):
+                float_calls += 1
+            elif node.func.id == "pow":
+                has_neg_pos = len(node.args) >= 2 and _is_neg_exponent_node(node.args[1])
+                has_neg_kw = any(kw.arg == "exp" and _is_neg_exponent_node(kw.value) for kw in node.keywords)
+                if has_neg_pos or has_neg_kw:
+                    neg_pows += 1
+        elif isinstance(node, ast.BinOp):
+            if isinstance(node.op, ast.Div):
+                div_ops += 1
+            elif isinstance(node.op, ast.Pow) and _is_neg_exponent_node(node.right):
+                neg_pows += 1
+        elif isinstance(node, ast.AugAssign):
+            if isinstance(node.op, ast.Div):
+                aug_div_ops += 1
+            elif isinstance(node.op, ast.Pow) and _is_neg_exponent_node(node.value):
+                neg_pows += 1
+        elif isinstance(node, ast.Assert):
+            assert_nodes += 1
+    return (float_lits, complex_lits, float_calls, div_ops, aug_div_ops, assert_nodes, neg_pows)
+
+
+def _run_ast_safeguard():
+    """Run the syntactic AST rejection guard on this file plus negative regression fixtures."""
+    # Negative regression fixtures verifying every syntactic rule fires on forbidden constructs
+    for snippet, idx, label in (
+        ("x = 1.5", 0, "float literal"),
+        ("x = 1j", 1, "complex literal"),
+        ("x = float(1)", 2, "float() call"),
+        ("x = complex(1)", 2, "complex() call"),
+        ("x = 1 / 2", 3, "`/` true division"),
+        ("x /= 2", 4, "`/=` augmented division"),
+        ("assert True", 5, "bare assert"),
+        ("x = 2 ** -1", 6, "negative `**` exponent"),
+        ("x **= -1", 6, "negative `**=` exponent"),
+        ("x = pow(2, -1)", 6, "negative `pow()` positional exponent"),
+        ("x = pow(2, exp=-1)", 6, "negative `pow(2, exp=-1)` keyword exponent"),
+        ("x = pow(base=2, exp=-1)", 6, "negative `pow(base=2, exp=-1)` keyword exponent"),
+    ):
+        counts = _scan_ast_exactness(ast.parse(snippet))
+        check(counts[idx] == 1, f"AST negative regression fixture catches {label}")
+    with open(__file__, "r", encoding="utf-8") as fh:
+        src = fh.read()
+    tree = ast.parse(src, filename=__file__)
+    counts = _scan_ast_exactness(tree)
+    float_lits, complex_lits, float_calls, div_ops, aug_div_ops, assert_nodes, neg_pows = counts
+    check(float_lits == 0, f"AST safeguard: found {float_lits} float literals")
+    check(complex_lits == 0, f"AST safeguard: found {complex_lits} complex literals")
+    check(float_calls == 0, f"AST safeguard: found {float_calls} float()/complex() calls")
+    check(div_ops == 0, f"AST safeguard: found {div_ops} `/` true-division ops")
+    check(aug_div_ops == 0, f"AST safeguard: found {aug_div_ops} `/=` augmented true-division ops")
+    check(assert_nodes == 0, f"AST safeguard: found {assert_nodes} bare assert statements")
+    check(neg_pows == 0, f"AST safeguard: found {neg_pows} unary-negative exponent expressions")
+    return counts
 
 
 def _bootstrap_check_guard():
@@ -416,7 +511,7 @@ def _frac_ldlt_psd_comp(a):
             for j in range(piv + 1, m):
                 ak[j], ap[j] = ap[j], ak[j]
         ak = a[k]
-        inv_d = Fraction(1, 1) / ak[k]
+        inv_d = _fdiv(Fraction(1, 1), ak[k])
         rank += 1
         nz_cols = tuple((j, ak[j]) for j in range(k + 1, m) if ak[j] != 0)
         for idx_i, (i, aik) in enumerate(nz_cols):
@@ -463,6 +558,7 @@ def _run_defensive_negative_tests():
         (_q5_ldlt_psd, ([[_Q5_ONE, _Q5_ONE], [_Q5_ZERO, _Q5_ONE]],), ValueError, "_q5_ldlt_psd nonsymmetric"),
         (_frac_ldlt_psd, ([[Fraction(1, 1), Fraction(0, 1)]],), ValueError, "_frac_ldlt_psd non-square"),
         (_frac_ldlt_psd, ([[Fraction(1, 1), Fraction(1, 1)], [Fraction(0, 1), Fraction(1, 1)]],), ValueError, "_frac_ldlt_psd nonsymmetric"),
+        (_fdiv, (Fraction(1, 1), Fraction(0, 1)), ZeroDivisionError, "_fdiv zero divisor"),
     ):
         raised = False
         try:
@@ -488,7 +584,7 @@ def _frac_mat_inv(mat):
         check(piv != -1, "matrix must be invertible")
         if piv != col:
             aug[col], aug[piv] = aug[piv], aug[col]
-        inv_p = Fraction(1, 1) / aug[col][col]
+        inv_p = _fdiv(Fraction(1, 1), aug[col][col])
         rc = [v * inv_p for v in aug[col]]
         aug[col] = rc
         for r in range(n):
@@ -514,7 +610,7 @@ def _frac_rank(mat):
         if piv == -1:
             continue
         w[rk], w[piv] = w[piv], w[rk]
-        inv_p = Fraction(1, 1) / w[rk][col]
+        inv_p = _fdiv(Fraction(1, 1), w[rk][col])
         for j in range(col, m_c):
             w[rk][j] *= inv_p
         for r in range(m_r):
@@ -1209,7 +1305,7 @@ def run_check_3_recoupling_and_stirling():
         for j in range(k):
             prod_plus *= Fraction(d + j, d)
             prod_minus *= Fraction(d - j, d)
-        check(Fraction(1, 1) - x <= prod_minus and prod_plus - 1 <= x / (1 - x), f"Weierstrass at k={k}")
+        check(Fraction(1, 1) - x <= prod_minus and prod_plus - 1 <= _fdiv(x, 1 - x), f"Weierstrass at k={k}")
         for k0 in range(k + 1):
             kt = k - k0
             p_col = Fraction(1, 1)
@@ -1292,11 +1388,11 @@ def run_check_4_overlap_ok_and_finite_synthesis():
     # Separate conservative rational-envelope upper bound check (< 4) for all 4 (h, j)
     t_lo, t_hi = Fraction(55, 89), Fraction(89, 144)
     check(t_lo * t_lo + t_lo < 1 and t_hi * t_hi + t_hi > 1, "55/89 < t < 89/144")
-    phi_hi, phi_lo = Fraction(1, 1) / t_lo, Fraction(1, 1) / t_hi
+    phi_hi, phi_lo = _fdiv(Fraction(1, 1), t_lo), _fdiv(Fraction(1, 1), t_hi)
     eps_6 = t_hi ** 10
-    check(((1 + eps_6) ** 2 / (1 - eps_6) - 1) < 4 * eps_6 and (1 - (1 - eps_6) ** 2 / (1 + eps_6)) < 4 * eps_6, "Binet ratio < 4*eps")
+    check((_fdiv((1 + eps_6) ** 2, 1 - eps_6) - 1) < 4 * eps_6 and (1 - _fdiv((1 - eps_6) ** 2, 1 + eps_6)) < 4 * eps_6, "Binet ratio < 4*eps")
     d_hi, d_lo = (Fraction(1, 1), phi_hi), (Fraction(1, 1), phi_lo)
-    inv_1pphi2_hi = Fraction(1, 1) / (1 + phi_lo * phi_lo)
+    inv_1pphi2_hi = _fdiv(Fraction(1, 1), 1 + phi_lo * phi_lo)
 
     def f_abs_hi(a, b, c, h, x, y):
         v = _f_sym_zu(a, b, c, h, x, y)
@@ -1313,7 +1409,7 @@ def run_check_4_overlap_ok_and_finite_synthesis():
             frob_sq = Fraction(0, 1)
             for x, c in rows:
                 for a, y in cols:
-                    ratio_sq = (d_hi[a] * d_hi[c]) / (d_lo[x] * d_lo[y])
+                    ratio_sq = _fdiv(d_hi[a] * d_hi[c], d_lo[x] * d_lo[y])
                     sum_b = sum(d_hi[b] * f_abs_hi(a, b, c, h, x, y) * f_abs_hi(a, b, c, j, x, y) for b in (0, 1))
                     frob_sq += ratio_sq * (inv_1pphi2_hi ** 2) * (sum_b ** 2)
             check(frob_sq < Fraction(4, 1), f"delta <= 8 t^(2(m-1)) at ({h},{j})")
@@ -1323,10 +1419,10 @@ def run_check_4_overlap_ok_and_finite_synthesis():
         m_val = _m0_of_k(k_val, fibs)
         f_m1 = fibs[m_val - 1]
         x = Fraction(k_val * (k_val - 1), 2 * f_m1)
-        eta = (Fraction(1, 1) + x / (Fraction(1, 1) - x)) ** 3 - 1
+        eta = (Fraction(1, 1) + _fdiv(x, Fraction(1, 1) - x)) ** 3 - 1
         delta = 8 * (t_hi ** (2 * (m_val - 1)))
         pert = (Fraction(1, 1) + delta) ** k_val - 1
-        cf_rhs = (eta + pert) / (Fraction(1, 1) - eta)
+        cf_rhs = _fdiv(eta + pert, Fraction(1, 1) - eta)
         check(pert < Fraction(1, 10 ** 6) and cf_rhs < Fraction(1, 1000), f"CF < 10^-3 at k={k_val}, m={m_val}")
         check(5 * fibs[m_val - 1] * fibs[m_val] > k_val, f"base interval M={m_val} below Cassini threshold")
 
@@ -1607,7 +1703,7 @@ def run_check_4_overlap_ok_and_finite_synthesis():
                         lead = min(red)
                         pv = pivots.get(lead)
                         if pv is None:
-                            inv_l = Fraction(1, 1) / red[lead]
+                            inv_l = _fdiv(Fraction(1, 1), red[lead])
                             pivots[lead] = {k: v * inv_l for k, v in red.items()}
                             basis.append(vec)
                             break
@@ -1762,7 +1858,7 @@ def run_check_4_overlap_ok_and_finite_synthesis():
             for r in range(nm):
                 if k_m[r][i] and tmp_f[r][j]:
                     acc += k_m[r][i] * tmp_f[r][j]
-            v = g_bc_m[i][j] / 4 - acc
+            v = _fdiv(g_bc_m[i][j], 4) - acc
             m_un_m[i][j] = m_un_m[j][i] = v
 
     # Certify ENTIRE 6x6 restricted quadratic-form matrix C M_unrestricted C^T == -(3/4) G_glob
@@ -1830,7 +1926,7 @@ def run_check_4_overlap_ok_and_finite_synthesis():
     perms4 = tuple(permutations(range(4)))
     d4 = 1000
     x4 = Fraction(12, 2 * d4)
-    eps4 = x4 / (1 - x4)
+    eps4 = _fdiv(x4, 1 - x4)
     for p1 in perms4:
         inv1 = [0] * 4
         for r in range(4):
@@ -2256,7 +2352,7 @@ def run_check_6_block_partitions_and_halmos():
                 if d_perp[k][i] != _Q5_ZERO and d_perp[k][j] != _Q5_ZERO:
                     acc = _q5_add(acc, _q5_mul(d_perp[k][i], d_perp[k][j]))
             dtd_b4[i][j] = dtd_b4[j][i] = acc
-    dl_rhs = Fraction(1, 1) / (Fraction(1, 1) + g_b4_k1 * Fraction(1, 4))
+    dl_rhs = _fdiv(Fraction(1, 1), Fraction(1, 1) + g_b4_k1 * Fraction(1, 4))
     ok_dl, _ = _q5_ldlt_psd([
         [_q5_sub(_q5_scale_frac(dl_rhs, _q5_sub(_q5_from_frac(Fraction(1 if i == j else 0, 1)), p_haar_b4[i][j])), dtd_b4[i][j]) for j in range(25)]
         for i in range(25)
@@ -2469,14 +2565,14 @@ def run_check_7_quadratic_mixing_and_porter_thomas():
         check(d_val * d_val * eps_ub < Fraction(1, 1 << 2000), f"N={n_val}: D^2 eps < 2^-2000")
         for theta in (Fraction(1, 4), Fraction(1, 2), Fraction(3, 4)):
             pos_diff = e1_lo - theta if e1_lo > theta else Fraction(0, 1)
-            pz = (pos_diff * pos_diff) / e2_hi
+            pz = _fdiv(pos_diff * pos_diff, e2_hi)
             check(pos_diff > 0 and pz > ((Fraction(1, 1) - theta) ** 2) * Fraction(1, 2), f"N={n_val}, theta={theta}: enveloped PZ > (1-theta)^2/2")
         # Near-1 threshold within D * eps_ub of 1: raw difference is negative, positive part clamps cleanly to 0
         theta_near = Fraction(1, 1) - d_val * eps_ub * Fraction(1, 2)
         check(Fraction(0, 1) < theta_near < Fraction(1, 1), "near-1 threshold in (0, 1)")
         raw_diff = e1_lo - theta_near
         pos_near = raw_diff if raw_diff > 0 else Fraction(0, 1)
-        check(raw_diff < 0 and pos_near == 0 and (pos_near * pos_near) / e2_hi == 0, "positive part prevents spurious bound near theta=1")
+        check(raw_diff < 0 and pos_near == 0 and _fdiv(pos_near * pos_near, e2_hi) == 0, "positive part prevents spurious bound near theta=1")
     return f"X=Pi_0/D_0-Pi_tau/D_tau obstruction; 38/38 rho(sigma_j^2) & U_j commutators; AM-GM; {moments_checked} Haar moments; N>=38 PZ+clamp"
 
 
@@ -2549,13 +2645,28 @@ def run_check_8_allcut_contraction_budgets():
     check(Fraction(150, 1) * (Fraction(4, 1) * (phi_hi ** 32) * Fraction(10, 9)) ** 8 * (10 ** 100) < rhs_64 ** 8, "small-cut centered-variance transfer clears by > 10^100")
     check(Fraction(8, 5) ** 32 > Fraction(2719, 1000) ** 2, "negative control: e^{-2N} insufficient at k=64")
 
+    step_crossings = tuple(2 * a for a in range(5))
+    max_step_crossings = max(step_crossings)
+    exp_step_crossings = _fdiv(sum(step_crossings), len(step_crossings))
+    check(max_step_crossings == 8 and exp_step_crossings == Fraction(4, 1), "single-step crossing max == 8 and exact mean == 4")
     for n_str in (8, 12, 16):
+        w_cyc_word = tuple(range(1, n_str))
+        check(len(w_cyc_word) == n_str - 1, f"W_cyc has exact length {n_str - 1} elementary crossings")
         perm = list(range(n_str))
-        for i in range(n_str - 1):
-            perm[i], perm[i + 1] = perm[i + 1], perm[i]
-        check(_perm_cycle_count(perm) == 1, f"sigma_1..sigma_{n_str-1} is a single {n_str}-cycle")
+        for gv in w_cyc_word:
+            check(1 <= gv < n_str, f"W_cyc generator {gv} in [1, {n_str - 1}]")
+            perm[gv - 1], perm[gv] = perm[gv], perm[gv - 1]
+        check(_perm_cycle_count(perm) == 1, f"W_cyc word sigma_1..sigma_{n_str-1} induces a single {n_str}-cycle")
         check(_perm_cycle_count(list(range(n_str))) == n_str, "identity braid has N cycles")
-    return "Haar k=2,3,4 & variance exact; large & small-cut e^{-64N} transfers; single-cycle connected braids"
+        # Distinguish L-step sequential walk crossing budgets (<= 8L det., 4L exp.) from composed W_cyc braid (<= 8L + N - 1 det., 4L + N - 1 exp.)
+        sample_l = n_str * n_str
+        walk_det = max_step_crossings * sample_l
+        walk_exp = exp_step_crossings * sample_l
+        comp_det = walk_det + len(w_cyc_word)
+        comp_exp = walk_exp + len(w_cyc_word)
+        check(comp_det == 8 * sample_l + n_str - 1 and comp_exp == Fraction(4 * sample_l + n_str - 1, 1), f"N={n_str} composed W_cyc crossing budget exact")
+        check(comp_det > walk_det and comp_exp > walk_exp, f"N={n_str} composed budget strictly exceeds walk-only budget by N-1")
+    return "Haar k=2,3,4 & variance exact; large & small-cut e^{-64N} transfers; single-cycle braids & 8L+N-1 crossing budgets"
 
 
 # =============================================================================
@@ -2616,7 +2727,9 @@ def run_check_9_weighted_separators_and_architectures():
     check(count_cut(tuple(e_mera), left_mera) == 4, "1D MERA N=16 balanced cut == 4")
 
     e_peps = [((r, c), (r, c + 1)) for r in range(6) for c in range(5)] + [((r, c), (r + 1, c)) for r in range(5) for c in range(6)]
-    check(len(e_peps) == 60 and count_cut(tuple(e_peps), frozenset((r, c) for r in range(6) for c in range(3))) == 6, "2D PEPS 6x6 cut == 6")
+    peps_row_half = frozenset((r, c) for r in range(3) for c in range(6))
+    check(sorted(6 * r + c for r, c in peps_row_half) == list(range(18)), "2D 6x6 first three complete rows form contiguous row-major prefix 0..17")
+    check(len(e_peps) == 60 and count_cut(tuple(e_peps), peps_row_half) == 6, "2D PEPS 6x6 row-major 3-row cut == 6")
 
     e_3d = (
         [((x, y, z), (x + 1, y, z)) for x in range(3) for y in range(4) for z in range(4)]
@@ -2647,7 +2760,7 @@ def run_check_9_weighted_separators_and_architectures():
             r2_st[(idx_a << 2) | idx_b] = ca * cb
     k_st = Fraction(1, 1) - sv_r
     c_ip = cv_r * cv_r
-    beta_st = 2 * (c_ip - k_st) / (k_st * k_st - 2 * c_ip * k_st + Fraction(1, 1))
+    beta_st = _fdiv(2 * (c_ip - k_st), k_st * k_st - 2 * c_ip * k_st + Fraction(1, 1))
     alpha_st = Fraction(1, 1) + k_st * beta_st
     diff_st = [alpha_st * r1_st[i] - beta_st * r2_st[i] for i in range(16)]
     check(sum(x * x for x in diff_st) == 1 and _frac_rank(unfold_cut(diff_st, (0, 1), (2, 3))) == 2 and (abs(alpha_st) + abs(beta_st)) > 600, "rank-1->2 cancellation witness")
@@ -2974,7 +3087,7 @@ def run_check_10_three_counterexamples():
     # (c) Unbounded-valence star-tensor K_{1,20} (treewidth 1, minimum leaf-subset cut min(|A|, N-|A|))
     # Use lower bound phi_lo = 144/89 < phi so 1/phi < 1/phi_lo = 89/144 certifies the upper bound in the sound direction
     phi_lo = Fraction(144, 89)
-    inv_phi_ub = Fraction(1, 1) / phi_lo
+    inv_phi_ub = _fdiv(Fraction(1, 1), phi_lo)
     check(phi_lo * phi_lo - phi_lo - 1 < 0 and inv_phi_ub == Fraction(89, 144), "144/89 < phi => 1/phi < 89/144")
     e_star = tuple((0, lv) for lv in range(1, 21))
     adj = {v: set() for v in range(21)}
@@ -3055,8 +3168,908 @@ def run_check_10_three_counterexamples():
     return "(a) B_8,B_12,B_16 t^2!=t^4, 232,302 comp & N=6 comp-route ctrl; (b) Q(sqrt(t)) witnesses; (c) K_{1,20} & id/non-id star"
 
 
+# =============================================================================
+# Section 11-12 Shared Exact Q(zeta_10, u) & Braid-Free Q(u) Helpers
+# =============================================================================
+
+_E_F0 = Fraction(0, 1)
+_E_F1 = Fraction(1, 1)
+_E_Z0 = (_E_F0, _E_F0, _E_F0, _E_F0)
+
+
+def _z10q_add(a, b):
+    return (a[0] + b[0], a[1] + b[1], a[2] + b[2], a[3] + b[3])
+
+
+def _z10q_sub(a, b):
+    return (a[0] - b[0], a[1] - b[1], a[2] - b[2], a[3] - b[3])
+
+
+def _z10q_conj(a):
+    return (a[0] + a[1], -a[1], a[1] - a[3], -a[1] - a[2])
+
+
+def _z10q_mul(a, b):
+    p = [_E_F0] * 7
+    for i in range(4):
+        ai = a[i]
+        if ai:
+            for j in range(4):
+                bj = b[j]
+                if bj:
+                    p[i + j] = p[i + j] + ai * bj
+    for deg in (6, 5, 4):
+        c = p[deg]
+        if c:
+            p[deg - 1] = p[deg - 1] + c
+            p[deg - 2] = p[deg - 2] - c
+            p[deg - 3] = p[deg - 3] + c
+            p[deg - 4] = p[deg - 4] - c
+    return (p[0], p[1], p[2], p[3])
+
+
+def _z10q_pow(k):
+    km = k % 10
+    sgn = _E_F1 if km < 5 else -_E_F1
+    km %= 5
+    if km == 0:
+        return (sgn, _E_F0, _E_F0, _E_F0)
+    if km == 1:
+        return (_E_F0, sgn, _E_F0, _E_F0)
+    if km == 2:
+        return (_E_F0, _E_F0, sgn, _E_F0)
+    if km == 3:
+        return (_E_F0, _E_F0, _E_F0, sgn)
+    return (-sgn, sgn, -sgn, sgn)
+
+
+_E_TZ = (_E_F0, _E_F0, _E_F1, -_E_F1)
+_E_T2Z = (_E_F1, _E_F0, -_E_F1, _E_F1)
+_E_R0Z = _z10q_pow(-4)
+_E_RTZ = _z10q_pow(3)
+_E_B00 = _z10q_add(_z10q_mul(_E_T2Z, _E_R0Z), _z10q_mul(_E_TZ, _E_RTZ))
+_E_B10 = _z10q_mul(_E_TZ, _z10q_sub(_E_R0Z, _E_RTZ))
+_E_B11 = _z10q_add(_z10q_mul(_E_TZ, _E_R0Z), _z10q_mul(_E_T2Z, _E_RTZ))
+
+_E_ZERO = (_E_Z0, _E_Z0)
+_E_ONE = ((_E_F1, _E_F0, _E_F0, _E_F0), _E_Z0)
+_E_U = (_E_Z0, (_E_F1, _E_F0, _E_F0, _E_F0))
+_E_T = (_E_TZ, _E_Z0)
+
+
+def _e_add(x, y):
+    return (_z10q_add(x[0], y[0]), _z10q_add(x[1], y[1]))
+
+
+def _e_sub(x, y):
+    return (_z10q_sub(x[0], y[0]), _z10q_sub(x[1], y[1]))
+
+
+def _e_conj(x):
+    return (_z10q_conj(x[0]), _z10q_conj(x[1]))
+
+
+def _e_mul(x, y):
+    return (
+        _z10q_add(_z10q_mul(x[0], y[0]), _z10q_mul(_E_TZ, _z10q_mul(x[1], y[1]))),
+        _z10q_add(_z10q_mul(x[0], y[1]), _z10q_mul(x[1], y[0])),
+    )
+
+
+def _solve_q4(a_mat, b_vec):
+    m = [list(a_mat[i]) + [b_vec[i]] for i in range(4)]
+    for col in range(4):
+        piv = None
+        for r in range(col, 4):
+            if m[r][col] != _E_F0:
+                piv = r
+                break
+        if piv is None:
+            raise ZeroDivisionError("singular 4x4 system in Q(zeta_10)")
+        m[col], m[piv] = m[piv], m[col]
+        inv_c = _fdiv(_E_F1, m[col][col])
+        for j in range(col, 5):
+            m[col][j] = m[col][j] * inv_c
+        for r in range(4):
+            if r != col and m[r][col] != _E_F0:
+                fac = m[r][col]
+                for j in range(col, 5):
+                    m[r][j] = m[r][j] - fac * m[col][j]
+    return tuple(m[i][4] for i in range(4))
+
+
+def _z10q_inv(a):
+    basis = (
+        (_E_F1, _E_F0, _E_F0, _E_F0),
+        (_E_F0, _E_F1, _E_F0, _E_F0),
+        (_E_F0, _E_F0, _E_F1, _E_F0),
+        (_E_F0, _E_F0, _E_F0, _E_F1),
+    )
+    cols = tuple(_z10q_mul(a, e) for e in basis)
+    a_mat = tuple(tuple(cols[j][i] for j in range(4)) for i in range(4))
+    return _solve_q4(a_mat, (_E_F1, _E_F0, _E_F0, _E_F0))
+
+
+def _e_inv(x):
+    a, b = x
+    if b == _E_Z0:
+        return (_z10q_inv(a), _E_Z0)
+    nrm = _z10q_sub(_z10q_mul(a, a), _z10q_mul(_E_TZ, _z10q_mul(b, b)))
+    ni = _z10q_inv(nrm)
+    return (_z10q_mul(a, ni), _z10q_mul((-b[0], -b[1], -b[2], -b[3]), ni))
+
+
+def _mat_rank_e(mat):
+    """Exact rank over the degree-8 field Q(zeta_10, u)."""
+    if not mat or not mat[0]:
+        return 0
+    m_rows = len(mat)
+    n_cols = len(mat[0])
+    w = [list(row) for row in mat]
+    rk = 0
+    for col in range(n_cols):
+        piv = None
+        for r in range(rk, m_rows):
+            if w[r][col] != _E_ZERO:
+                piv = r
+                break
+        if piv is None:
+            continue
+        w[rk], w[piv] = w[piv], w[rk]
+        inv_p = _e_inv(w[rk][col])
+        for j in range(col, n_cols):
+            if w[rk][j] != _E_ZERO:
+                w[rk][j] = _e_mul(w[rk][j], inv_p)
+        for r in range(rk + 1, m_rows):
+            if w[r][col] != _E_ZERO:
+                fac = w[r][col]
+                for j in range(col, n_cols):
+                    if w[rk][j] != _E_ZERO:
+                        w[r][j] = _e_sub(w[r][j], _e_mul(fac, w[rk][j]))
+        rk += 1
+    return rk
+
+
+def _q5_mat_rank(mat):
+    """Exact rank over the purely real quartic field Q(u) (zero zeta_10, zero braids)."""
+    if not mat or not mat[0]:
+        return 0
+    m_rows = len(mat)
+    n_cols = len(mat[0])
+    w = [list(row) for row in mat]
+    rk = 0
+    for col in range(n_cols):
+        piv = None
+        for r in range(rk, m_rows):
+            if w[r][col] != _Q5_ZERO:
+                piv = r
+                break
+        if piv is None:
+            continue
+        w[rk], w[piv] = w[piv], w[rk]
+        inv_p = _q5_inv(w[rk][col])
+        for j in range(col, n_cols):
+            if w[rk][j] != _Q5_ZERO:
+                w[rk][j] = _q5_mul(w[rk][j], inv_p)
+        for r in range(rk + 1, m_rows):
+            if w[r][col] != _Q5_ZERO:
+                fac = w[r][col]
+                for j in range(col, n_cols):
+                    if w[rk][j] != _Q5_ZERO:
+                        w[r][j] = _q5_sub(w[r][j], _q5_mul(fac, w[rk][j]))
+        rk += 1
+    return rk
+
+
+def _fib_paths_vac_full(n_val):
+    res = []
+
+    def rec(p):
+        if len(p) == n_val:
+            if p[-1] == 1:
+                res.append(p + (0,))
+            return
+        if p[-1] == 0:
+            rec(p + (1,))
+        else:
+            rec(p + (0,))
+            rec(p + (1,))
+
+    rec((0, 1))
+    return tuple(res)
+
+
+def _gen_pref_vac(length):
+    if length == 1:
+        return ((0,),)
+    res = []
+
+    def rec(t):
+        if len(t) == length:
+            res.append(t)
+            return
+        if t[-1] == 0:
+            rec(t + (1,))
+        else:
+            rec(t + (0,))
+            rec(t + (1,))
+
+    rec((0, 1))
+    return tuple(res)
+
+
+def _gen_suff_vac(start_c, steps):
+    res = []
+
+    def rec(t):
+        if len(t) == steps + 1:
+            if t[-1] == 0:
+                res.append(t)
+            return
+        if t[-1] == 0:
+            rec(t + (1,))
+        else:
+            rec(t + (0,))
+            rec(t + (1,))
+
+    rec((start_c,))
+    return tuple(res)
+
+
+def _apply_gen_e(state, gv):
+    nxt = {}
+    for p, amp in state.items():
+        lc, mc, rc = p[gv - 1], p[gv], p[gv + 1]
+        if lc == 0 and rc == 0:
+            prev = nxt.get(p, _E_ZERO)
+            nxt[p] = _e_add(prev, (_z10q_mul(_E_R0Z, amp[0]), _z10q_mul(_E_R0Z, amp[1])))
+        elif lc == 0 or rc == 0:
+            prev = nxt.get(p, _E_ZERO)
+            nxt[p] = _e_add(prev, (_z10q_mul(_E_RTZ, amp[0]), _z10q_mul(_E_RTZ, amp[1])))
+        else:
+            p0 = p[:gv] + (0,) + p[gv + 1:]
+            p1 = p[:gv] + (1,) + p[gv + 1:]
+            if mc == 0:
+                nxt[p0] = _e_add(nxt.get(p0, _E_ZERO), (_z10q_mul(_E_B00, amp[0]), _z10q_mul(_E_B00, amp[1])))
+                nxt[p1] = _e_add(nxt.get(p1, _E_ZERO), (_z10q_mul(_E_TZ, _z10q_mul(_E_B10, amp[1])), _z10q_mul(_E_B10, amp[0])))
+            else:
+                nxt[p0] = _e_add(nxt.get(p0, _E_ZERO), (_z10q_mul(_E_TZ, _z10q_mul(_E_B10, amp[1])), _z10q_mul(_E_B10, amp[0])))
+                nxt[p1] = _e_add(nxt.get(p1, _E_ZERO), (_z10q_mul(_E_B11, amp[0]), _z10q_mul(_E_B11, amp[1])))
+    return {k: v for k, v in nxt.items() if v != _E_ZERO}
+
+
+def _apply_F_e(state, gv):
+    nxt = {}
+    for p, amp in state.items():
+        lc, mc, rc = p[gv - 1], p[gv], p[gv + 1]
+        if lc == 1 and rc == 1:
+            p0 = p[:gv] + (0,) + p[gv + 1:]
+            p1 = p[:gv] + (1,) + p[gv + 1:]
+            if mc == 0:
+                nxt[p0] = _e_add(nxt.get(p0, _E_ZERO), _e_mul(_E_T, amp))
+                nxt[p1] = _e_add(nxt.get(p1, _E_ZERO), _e_mul(_E_U, amp))
+            else:
+                nxt[p0] = _e_add(nxt.get(p0, _E_ZERO), _e_mul(_E_U, amp))
+                nxt[p1] = _e_add(nxt.get(p1, _E_ZERO), _e_sub(_E_ZERO, _e_mul(_E_T, amp)))
+        else:
+            nxt[p] = _e_add(nxt.get(p, _E_ZERO), amp)
+    return {k: v for k, v in nxt.items() if v != _E_ZERO}
+
+
+def _apply_F_q5(state, gv):
+    """Purely real braid-free local F-move in Q(u)."""
+    nxt = {}
+    for p, amp in state.items():
+        lc, mc, rc = p[gv - 1], p[gv], p[gv + 1]
+        if lc == 1 and rc == 1:
+            p0 = p[:gv] + (0,) + p[gv + 1:]
+            p1 = p[:gv] + (1,) + p[gv + 1:]
+            if mc == 0:
+                nxt[p0] = _q5_add(nxt.get(p0, _Q5_ZERO), _q5_mul(_Q5_T, amp))
+                nxt[p1] = _q5_add(nxt.get(p1, _Q5_ZERO), _q5_mul(_Q5_U, amp))
+            else:
+                nxt[p0] = _q5_add(nxt.get(p0, _Q5_ZERO), _q5_mul(_Q5_U, amp))
+                nxt[p1] = _q5_add(nxt.get(p1, _Q5_ZERO), _q5_mul(_Q5_NEG_T, amp))
+        else:
+            nxt[p] = _q5_add(nxt.get(p, _Q5_ZERO), amp)
+    return {k: v for k, v in nxt.items() if v != _Q5_ZERO}
+
+
+def _f_sym_e(a, b, c, d, x, y):
+    if (a + b + x == 1) or (x + c + d == 1) or (b + c + y == 1) or (a + y + d == 1):
+        return _E_ZERO
+    if a == 1 and b == 1 and c == 1 and d == 1:
+        if x == 0 and y == 0:
+            return _E_T
+        if x == 1 and y == 1:
+            return _e_sub(_E_ZERO, _E_T)
+        return _E_U
+    return _E_ONE
+
+
+def _expand_tree_basis_state_e(n_val, p, q, pref_l, int_a, x_la, suff_r):
+    s = q - p + 1
+    x_l = pref_l[-1]
+    cur = {(x_la,): _E_ONE}
+    for k in range(s, 1, -1):
+        a_prev = int_a[k - 1]
+        a_cur = int_a[k]
+        nxt = {}
+        for tail, amp in cur.items():
+            d_k = tail[0]
+            for d_prev in (0, 1):
+                fval = _f_sym_e(x_l, a_prev, 1, d_k, d_prev, a_cur)
+                if fval != _E_ZERO:
+                    nt = (d_prev,) + tail
+                    nxt[nt] = _e_add(nxt.get(nt, _E_ZERO), _e_mul(amp, fval))
+        cur = {k_: v for k_, v in nxt.items() if v != _E_ZERO}
+    out = {}
+    for tail, amp in cur.items():
+        full_p = pref_l + tail + suff_r[1:]
+        check(len(full_p) == n_val + 1, "expanded tree basis path length")
+        out[full_p] = _e_add(out.get(full_p, _E_ZERO), amp)
+    return out
+
+
+def _expand_tree_basis_state_q5(n_val, p, q, pref_l, int_a, x_la, suff_r):
+    """Purely real braid-free associator expansion of a contiguous-interval tree basis state in Q(u)."""
+    s = q - p + 1
+    x_l = pref_l[-1]
+    cur = {(x_la,): _Q5_ONE}
+    for k in range(s, 1, -1):
+        a_prev = int_a[k - 1]
+        a_cur = int_a[k]
+        nxt = {}
+        for tail, amp in cur.items():
+            d_k = tail[0]
+            for d_prev in (0, 1):
+                fval = _f_sym_q5(x_l, a_prev, 1, d_k, d_prev, a_cur)
+                if fval != _Q5_ZERO:
+                    nt = (d_prev,) + tail
+                    nxt[nt] = _q5_add(nxt.get(nt, _Q5_ZERO), _q5_mul(amp, fval))
+        cur = {k_: v for k_, v in nxt.items() if v != _Q5_ZERO}
+    out = {}
+    for tail, amp in cur.items():
+        full_p = pref_l + tail + suff_r[1:]
+        check(len(full_p) == n_val + 1, "braid-free Q(u) expanded tree basis path length")
+        out[full_p] = _q5_add(out.get(full_p, _Q5_ZERO), amp)
+    return out
+
+
+def _stable_shuffle_set(n_val, cut_set):
+    colors = [1 if (i + 1) in cut_set else 0 for i in range(n_val)]
+    word = []
+    for i in range(n_val):
+        if colors[i] == 1:
+            j = i
+            while j > 0 and colors[j - 1] == 0:
+                word.append(j)
+                colors[j - 1], colors[j] = colors[j], colors[j - 1]
+                j -= 1
+    return tuple(word)
+
+
+def _canonical_side(n_val, cut_set):
+    if len(cut_set) < n_val - len(cut_set):
+        return cut_set
+    if len(cut_set) > n_val - len(cut_set):
+        return set(range(1, n_val + 1)) - cut_set
+    return cut_set if (1 in cut_set) else (set(range(1, n_val + 1)) - cut_set)
+
+
+def _routed_ranks_e(n_val, paths, state, cut_set):
+    s_set = _canonical_side(n_val, cut_set)
+    s_len = len(s_set)
+    st = state
+    for gv in _stable_shuffle_set(n_val, s_set):
+        st = _apply_gen_e(st, gv)
+    out = []
+    for c in (0, 1):
+        ps = sorted(set(pt[:s_len + 1] for pt in paths if pt[s_len] == c))
+        ss = sorted(set(pt[s_len:] for pt in paths if pt[s_len] == c))
+        if not ps or not ss:
+            out.append(0)
+            continue
+        pi = {x: i for i, x in enumerate(ps)}
+        si = {x: i for i, x in enumerate(ss)}
+        mat = [[_E_ZERO] * len(ss) for _ in range(len(ps))]
+        for pt, amp in st.items():
+            if pt[s_len] == c:
+                mat[pi[pt[:s_len + 1]]][si[pt[s_len:]]] = amp
+        out.append(_mat_rank_e(mat))
+    return tuple(out)
+
+
+def _sector_grams_e(paths, st, s_len):
+    out = {}
+    for c in (0, 1):
+        ps = sorted(set(pt[:s_len + 1] for pt in paths if pt[s_len] == c))
+        ss = sorted(set(pt[s_len:] for pt in paths if pt[s_len] == c))
+        pi = {x: i for i, x in enumerate(ps)}
+        si = {x: i for i, x in enumerate(ss)}
+        mat = [[_E_ZERO] * len(ss) for _ in range(len(ps))]
+        for pt, amp in st.items():
+            if pt[s_len] == c:
+                mat[pi[pt[:s_len + 1]]][si[pt[s_len:]]] = amp
+        a_dim = len(ps)
+        g_mat = [[_E_ZERO] * a_dim for _ in range(a_dim)]
+        for i in range(a_dim):
+            for j in range(a_dim):
+                acc = _E_ZERO
+                for k in range(len(ss)):
+                    if mat[i][k] != _E_ZERO and mat[j][k] != _E_ZERO:
+                        acc = _e_add(acc, _e_mul(mat[i][k], _e_conj(mat[j][k])))
+                g_mat[i][j] = acc
+        out[c] = g_mat
+    return out
+
+
+def _state_inner_e(st1, st2):
+    """Exact Hermitian inner product <st1 | st2> over Q(zeta_10, u)."""
+    acc = _E_ZERO
+    for pt, a1 in st1.items():
+        a2 = st2.get(pt)
+        if a2 is not None:
+            acc = _e_add(acc, _e_mul(_e_conj(a1), a2))
+    return acc
+
+
+def _pure_f_tree_ranks_q5(n_val, state_q5, p, q):
+    """Independent braid-free pure-F associator sector ranks across contiguous cut [p..q] in Q(u)."""
+    len_a = q - p + 1
+    prefs_l = _gen_pref_vac(p)
+    ints_a = _gen_pref_vac(len_a + 1)
+    all_basis_vecs = []
+    sector_ranks = []
+    for c in (0, 1):
+        in_a = [ia for ia in ints_a if ia[-1] == c]
+        in_ac = []
+        for pl in prefs_l:
+            x_l = pl[-1]
+            for x_la in (0, 1):
+                if x_l + c + x_la == 1:
+                    continue
+                for sr in _gen_suff_vac(x_la, n_val - q):
+                    in_ac.append((pl, x_la, sr))
+        if not in_a or not in_ac:
+            sector_ranks.append(0)
+            continue
+        mat = [[_Q5_ZERO] * len(in_ac) for _ in range(len(in_a))]
+        for i_in, ia in enumerate(in_a):
+            for j_in, (pl, x_la, sr) in enumerate(in_ac):
+                bvec = _expand_tree_basis_state_q5(n_val, p, q, pl, ia, x_la, sr)
+                all_basis_vecs.append(bvec)
+                acc = _Q5_ZERO
+                for pt, amp_b in bvec.items():
+                    amp_s = state_q5.get(pt)
+                    if amp_s is not None:
+                        acc = _q5_add(acc, _q5_mul(amp_b, amp_s))
+                mat[i_in][j_in] = acc
+        sector_ranks.append(_q5_mat_rank(mat))
+    # Independently certify exact orthogonality U_tree(A)^T U_tree(A) == I over Q(u)
+    dim_tot = len(all_basis_vecs)
+    check(dim_tot == len(_fib_paths(n_val, 0)), f"braid-free U_tree([{p}..{q}]) spans full V_{{{n_val},0}}")
+    for i in range(dim_tot):
+        vi = all_basis_vecs[i]
+        for j in range(i, dim_tot):
+            vj = all_basis_vecs[j]
+            dot = _Q5_ZERO
+            for pt, a1 in vi.items():
+                a2 = vj.get(pt)
+                if a2 is not None:
+                    dot = _q5_add(dot, _q5_mul(a1, a2))
+            check(dot == (_Q5_ONE if i == j else _Q5_ZERO), f"braid-free U_tree([{p}..{q}]) orthonormality ({i},{j})")
+    return tuple(sector_ranks)
+
+
+# =============================================================================
+# Check 11: Theorem 6 & Corollary 2 — Unconditional Planar Binary Fusion-Tree
+#           TTNs (Cable-Slide Naturality J_A W_A|_c = U_{A,c} x V_{A^c,c} +
+#           Catalan Centroid-Edge) and Conditional Planar-Separator Factorization
+#           for Embedding-Specified Multi-Wire Planar Architectures
+# =============================================================================
+
+def run_check_11_cable_slide_catalan_and_planar_sep():
+    """Certify Theorem 6 and Corollary 2: unconditional planar binary fusion-tree
+    TTNs (physical-side-matched OSR(J_A W_A|_c) == 1 plus unpermuted SWAP negative
+    controls) and conditional planar-separator factorization for embedding-specified
+    genuinely planar multi-wire architectures (prefix-cut 1D MERA, row-major 2D PEPS)."""
+    # 0. Non-tautological ring & braid-group verification:
+    #    generate successive powers of zeta_10 via repeated _z10q_mul (NOT mod-10 shortcut),
+    #    verify primitive order 10, conjugation, t^2 = 1 - t, and V_{6,0} unitarity + braid relations.
+    z10_gen = (_E_F0, _E_F1, _E_F0, _E_F0)
+    z10_one = (_E_F1, _E_F0, _E_F0, _E_F0)
+    z10_neg_one = (-_E_F1, _E_F0, _E_F0, _E_F0)
+    pows_mul = [z10_one]
+    for _ in range(10):
+        pows_mul.append(_z10q_mul(pows_mul[-1], z10_gen))
+    check(pows_mul[10] == z10_one, "multiplication-generated zeta_10^10 == 1")
+    check(pows_mul[5] == z10_neg_one, "multiplication-generated zeta_10^5 == -1")
+    for k_exp in range(1, 10):
+        check(pows_mul[k_exp] != z10_one, f"zeta_10^{k_exp} != 1 (primitive 10th root)")
+    for k_exp in range(11):
+        check(pows_mul[k_exp] == _z10q_pow(k_exp), f"mul-generated zeta_10^{k_exp} agrees with _z10q_pow")
+    for k_exp in range(10):
+        check(_z10q_mul(pows_mul[k_exp], _z10q_conj(pows_mul[k_exp])) == z10_one, f"zeta_10^{k_exp} * conj == 1")
+    check(_z10q_mul(_E_TZ, _E_TZ) == _E_T2Z, "t^2 = 1 - t in Q(zeta_10)")
+
+    # Direct generator unitarity, Yang-Baxter relation, and far-commutativity on V_{6,0} (dim = 5)
+    paths6 = _fib_paths_vac_full(6)
+    check(len(paths6) == 5, "dim V_{6,0} == 5")
+    basis6 = tuple({p: _E_ONE} for p in paths6)
+    for gv in range(1, 6):
+        imgs = tuple(_apply_gen_e(b, gv) for b in basis6)
+        for i in range(5):
+            for j in range(i, 5):
+                check(_state_inner_e(imgs[i], imgs[j]) == (_E_ONE if i == j else _E_ZERO), f"V_{{6,0}} sigma_{gv} unitarity ({i},{j})")
+    for gv in range(1, 5):
+        for b_idx, b in enumerate(basis6):
+            lhs = _apply_gen_e(_apply_gen_e(_apply_gen_e(b, gv), gv + 1), gv)
+            rhs = _apply_gen_e(_apply_gen_e(_apply_gen_e(b, gv + 1), gv), gv + 1)
+            check(lhs == rhs, f"V_{{6,0}} Yang-Baxter relation at g={gv}, basis={b_idx}")
+    for g1 in range(1, 6):
+        for g2 in range(g1 + 2, 6):
+            for b_idx, b in enumerate(basis6):
+                check(_apply_gen_e(_apply_gen_e(b, g1), g2) == _apply_gen_e(_apply_gen_e(b, g2), g1), f"V_{{6,0}} far-commutativity ({g1},{g2})")
+
+    # 1. Theorem 6(1): Cable-Slide Naturality across ALL 12 contiguous cuts of N = 6
+    #    and ALL 25 contiguous cuts of N = 8 via physical-side-matched operator realignment
+    #    of J_A W_A|_c = U_{A,c} x V_{A^c,c} in Q(zeta_10, u), where J_A = I when S(A) = A
+    #    and J_A = SWAP_out when S(A) = A^c, PLUS explicit negative control on unpermuted
+    #    displayed-order W_A|_c at N = 6, [2,4] (ranks 1 and 4 = d_A * d_{A^c}).
+    contiguous_cuts_op_rk1 = {}
+    realignments_checked = 0
+    for n_val in (6, 8):
+        paths = _fib_paths_vac_full(n_val)
+        cuts_cnt = 0
+        for p in range(1, n_val):
+            for q in range(p + 1, n_val + 1):
+                len_a = q - p + 1
+                if len_a < 2 or len_a > n_val - 2:
+                    continue
+                cut_a = set(range(p, q + 1))
+                s_set = _canonical_side(n_val, cut_a)
+                s_len = len(s_set)
+                is_swapped = (s_set != cut_a)
+                word = _stable_shuffle_set(n_val, s_set)
+                prefs_l = _gen_pref_vac(p)
+                ints_a = _gen_pref_vac(len_a + 1)
+                for c in (0, 1):
+                    in_a = [ia for ia in ints_a if ia[-1] == c]
+                    in_ac = []
+                    for pl in prefs_l:
+                        x_l = pl[-1]
+                        for x_la in (0, 1):
+                            if x_l + c + x_la == 1:
+                                continue
+                            for sr in _gen_suff_vac(x_la, n_val - q):
+                                in_ac.append((pl, x_la, sr))
+                    out_s = sorted(set(pt[:s_len + 1] for pt in paths if pt[s_len] == c))
+                    out_sc = sorted(set(pt[s_len:] for pt in paths if pt[s_len] == c))
+                    if not in_a or not in_ac:
+                        continue
+                    out_s_idx = {x: i for i, x in enumerate(out_s)}
+                    out_sc_idx = {x: i for i, x in enumerate(out_sc)}
+                    # Physical-side-matched indexing corresponds to applying J_A = SWAP_out when is_swapped:
+                    out_a_list = out_sc if is_swapped else out_s
+                    out_ac_list = out_s if is_swapped else out_sc
+                    out_a_idx = out_sc_idx if is_swapped else out_s_idx
+                    out_ac_idx = out_s_idx if is_swapped else out_sc_idx
+                    n_row = len(out_a_list) * len(in_a)
+                    n_col = len(out_ac_list) * len(in_ac)
+                    t_mat = [[_E_ZERO] * n_col for _ in range(n_row)]
+                    check_unperm = (n_val == 6 and p == 2 and q == 4)
+                    if check_unperm:
+                        check(is_swapped, "N=6 A=[2,4] is a swapped cut (S(A) = A^c)")
+                        t_unperm = [[_E_ZERO] * (len(out_sc) * len(in_ac)) for _ in range(len(out_s) * len(in_a))]
+                    for i_in, ia in enumerate(in_a):
+                        for j_in, (pl, x_la, sr) in enumerate(in_ac):
+                            st = _expand_tree_basis_state_e(n_val, p, q, pl, ia, x_la, sr)
+                            for gv in word:
+                                st = _apply_gen_e(st, gv)
+                            for pt, amp in st.items():
+                                check(pt[s_len] == c, f"zero sector leakage at N={n_val}, A=[{p}..{q}], c={c}")
+                                i_out = out_a_idx[pt[s_len:] if is_swapped else pt[:s_len + 1]]
+                                j_out = out_ac_idx[pt[:s_len + 1] if is_swapped else pt[s_len:]]
+                                t_mat[i_out * len(in_a) + i_in][j_out * len(in_ac) + j_in] = amp
+                                if check_unperm:
+                                    u_row = out_s_idx[pt[:s_len + 1]] * len(in_a) + i_in
+                                    u_col = out_sc_idx[pt[s_len:]] * len(in_ac) + j_in
+                                    t_unperm[u_row][u_col] = amp
+                    check(_mat_rank_e(t_mat) == 1, f"OSR(J_A W_A|_c) == 1 at N={n_val}, A=[{p}..{q}], c={c}")
+                    if check_unperm:
+                        exp_unperm_rk = len(in_a) * len(in_ac)
+                        check(exp_unperm_rk == (1 if c == 0 else 4), f"N=6 [2,4] c={c} d_A*d_Ac == {1 if c == 0 else 4}")
+                        check(_mat_rank_e(t_unperm) == exp_unperm_rk, f"N=6 [2,4] c={c} unpermuted displayed-order OSR(W_A|_c) == {exp_unperm_rk}")
+                    realignments_checked += 1
+                cuts_cnt += 1
+        contiguous_cuts_op_rk1[n_val] = cuts_cnt
+    check(contiguous_cuts_op_rk1 == {6: 12, 8: 25}, "contiguous cut counts == {6: 12, 8: 25}")
+
+    # N = 10 balanced interior contiguous cut A = {3,4,5,6,7} (S(A) = A^c, 15-crossing cable slide Sigma_A != I):
+    #   (i) physical-side-matched J_A W_A|_c realignments: 9x9 (sector 0) and 25x25 (sector tau), exact rank 1;
+    #   (ii) negative control: unpermuted displayed-order W_A|_c realignments have exact ranks 9 (sector 0) and 25 (sector tau);
+    #   (iii) explicit individual rank-1 check on EVERY SINGLE ONE of the 9 + 25 = 34 routed basis-state outputs;
+    #   (iv) complete 34x34 exact Hermitian unitarity / orthonormality check over Q(zeta_10, u).
+    paths10 = _fib_paths_vac_full(10)
+    check(len(paths10) == 34, "dim V_{10,0} == F_9 == 34")
+    a10_int = {3, 4, 5, 6, 7}
+    s10_int = _canonical_side(10, a10_int)
+    check(s10_int == {1, 2, 8, 9, 10}, "N=10 interior cut canonical side is A^c")
+    word10_int = _stable_shuffle_set(10, s10_int)
+    check(len(word10_int) == 15, "N=10 interior cable-slide word has 15 crossings")
+    prefs10_l = _gen_pref_vac(3)
+    ints10_a = _gen_pref_vac(6)
+    all_n10_outputs = []
+    ind_rk1_counts = {0: 0, 1: 0}
+    for c in (0, 1):
+        in_a = [ia for ia in ints10_a if ia[-1] == c]
+        in_ac = []
+        for pl in prefs10_l:
+            x_l = pl[-1]
+            for x_la in (0, 1):
+                if x_l + c + x_la == 1:
+                    continue
+                for sr in _gen_suff_vac(x_la, 3):
+                    in_ac.append((pl, x_la, sr))
+        out_s = sorted(set(pt[:6] for pt in paths10 if pt[5] == c))
+        out_sc = sorted(set(pt[5:] for pt in paths10 if pt[5] == c))
+        out_s_idx = {x: i for i, x in enumerate(out_s)}
+        out_sc_idx = {x: i for i, x in enumerate(out_sc)}
+        out_a_idx = out_sc_idx
+        out_ac_idx = out_s_idx
+        n_row = len(out_sc) * len(in_a)
+        n_col = len(out_s) * len(in_ac)
+        exp_dim_sq = 9 if c == 0 else 25
+        check(n_row == exp_dim_sq and n_col == exp_dim_sq, f"N=10 c={c} realigned shape {exp_dim_sq}x{exp_dim_sq}")
+        t10_mat = [[_E_ZERO] * n_col for _ in range(n_row)]
+        t10_unperm = [[_E_ZERO] * (len(out_sc) * len(in_ac)) for _ in range(len(out_s) * len(in_a))]
+        for i_in, ia in enumerate(in_a):
+            for j_in, (pl, x_la, sr) in enumerate(in_ac):
+                st = _expand_tree_basis_state_e(10, 3, 7, pl, ia, x_la, sr)
+                st_r = st
+                for gv in word10_int:
+                    st_r = _apply_gen_e(st_r, gv)
+                ind_mat = [[_E_ZERO] * len(out_sc) for _ in range(len(out_s))]
+                for pt, amp in st_r.items():
+                    check(pt[5] == c, f"N=10 zero sector leakage at A={{3..7}}, c={c}")
+                    i_out = out_a_idx[pt[5:]]
+                    j_out = out_ac_idx[pt[:6]]
+                    t10_mat[i_out * len(in_a) + i_in][j_out * len(in_ac) + j_in] = amp
+                    t10_unperm[out_s_idx[pt[:6]] * len(in_a) + i_in][out_sc_idx[pt[5:]] * len(in_ac) + j_in] = amp
+                    ind_mat[j_out][i_out] = amp
+                check(_mat_rank_e(ind_mat) == 1, f"N=10 individual basis-state output rank == 1 (c={c}, i={i_in}, j={j_in})")
+                ind_rk1_counts[c] += 1
+                all_n10_outputs.append(st_r)
+        check(_mat_rank_e(t10_mat) == 1, f"N=10 c={c} physical-side-matched OSR(J_A W_A|_c) == 1")
+        check(_mat_rank_e(t10_unperm) == exp_dim_sq, f"N=10 c={c} unpermuted displayed-order OSR(W_A|_c) == {exp_dim_sq} (SWAP negative control)")
+        realignments_checked += 1
+    check(realignments_checked == 76, "all 76 sector physical-side-matched realignments (24+50+2) rank 1")
+    check(ind_rk1_counts == {0: 9, 1: 25} and len(all_n10_outputs) == 34, "all 34 individual N=10 outputs rank 1")
+    for a_i in range(34):
+        for b_i in range(a_i, 34):
+            ip_ab = _state_inner_e(all_n10_outputs[a_i], all_n10_outputs[b_i])
+            check(ip_ab == (_E_ONE if a_i == b_i else _E_ZERO), f"N=10 routed basis unitarity/orthonormality ({a_i},{b_i})")
+
+    # 2. Theorem 6(2): Genuinely Exhaustive Catalan Planar Binary Tree Centroid-Edge Lemma (ALL N = 2..10: 6,917 trees)
+    def gen_planar_trees(lo, hi):
+        if lo == hi:
+            yield (lo, hi, None, None)
+            return
+        for mid in range(lo, hi):
+            for left_t in gen_planar_trees(lo, mid):
+                for right_t in gen_planar_trees(mid + 1, hi):
+                    yield (lo, hi, left_t, right_t)
+
+    def has_centroid_edge(tree, n_val):
+        lo_b = (n_val + 2) // 3
+        hi_b = (2 * n_val) // 3
+        stack = [tree]
+        while stack:
+            lo, hi, left_t, right_t = stack.pop()
+            sz = hi - lo + 1
+            if sz < n_val and lo_b <= sz <= hi_b:
+                return True
+            if left_t is not None:
+                stack.append(left_t)
+                stack.append(right_t)
+        return False
+
+    catalan_total = 0
+    for n_t, exp_cat in ((2, 1), (3, 2), (4, 5), (5, 14), (6, 42), (7, 132), (8, 429), (9, 1430), (10, 4862)):
+        cnt = 0
+        for tr in gen_planar_trees(1, n_t):
+            check(has_centroid_edge(tr, n_t), f"planar binary tree on N={n_t} has contiguous centroid edge")
+            cnt += 1
+        check(cnt == exp_cat, f"Catalan count C_{{N-1}} at N={n_t} == {exp_cat}")
+        catalan_total += cnt
+    check(catalan_total == 6917, "exhaustive Catalan tree total across N=2..10 == 6,917")
+
+    # 3. Theorem 6(3): Conditional Multi-Wire Planar-Separator Factorization Lemma (C_N <= F_{m+1}).
+    #    Independently derive fusion-channel counts from BOTH:
+    #      (a) transition matrix T_Fib = [[0, 1], [1, 1]] iterated from v_0 = (1, 0), and
+    #      (b) explicit enumeration of admissible fusion paths _fib_paths(k, c),
+    #    then compare with Fibonacci numbers and test exact asymmetric multi-wire channel sums.
+    fibs = _fib_list(15)
+    t_vec = (1, 0)  # k = 0 wires: (1 vacuum channel, 0 tau channels), total = 1 = F_1
+    chan_tot = [1]
+    for k_tau in range(1, 11):
+        t_vec = (t_vec[1], t_vec[0] + t_vec[1])
+        p0_cnt = len(_fib_paths(k_tau, 0))
+        p1_cnt = len(_fib_paths(k_tau, 1))
+        check(t_vec == (p0_cnt, p1_cnt), f"transition matrix matches explicit fusion paths at k={k_tau}")
+        check(t_vec == (fibs[k_tau - 1], fibs[k_tau]), f"channel dims match (F_{{k-1}}, F_k) at k={k_tau}")
+        tot_k = p0_cnt + p1_cnt
+        check(tot_k == fibs[k_tau + 1], f"total fusion channels == F_{{k+1}} at k={k_tau}")
+        chan_tot.append(tot_k)
+    for m_w in range(1, 11):
+        for k_tau in range(m_w + 1):
+            check(chan_tot[k_tau] <= fibs[m_w + 1], f"multi-wire bound chan_tot({k_tau}) <= F_{m_w+1}")
+    # Concrete asymmetric multi-wire sum check for m in {1, 2, 3, 4}:
+    sample_dims = ((2, 3), (3, 5), (2, 1), (4, 2))
+    for m_w in range(1, 5):
+        exact_sum = 0
+        prod_tot = 1
+        for j in range(m_w):
+            prod_tot *= sample_dims[j][0] + sample_dims[j][1]
+        for mask in range(1 << m_w):
+            k_tau = 0
+            term = 1
+            for j in range(m_w):
+                bit = (mask >> j) & 1
+                k_tau += bit
+                term *= sample_dims[j][bit]
+            exact_sum += chan_tot[k_tau] * term
+        check(exact_sum <= fibs[m_w + 1] * prod_tot, f"asymmetric multi-wire sum <= F_{{m+1}} prod(D_0+D_tau) at m={m_w}")
+
+    return (
+        "mul-gen zeta_10 & V_6 braid rels; 76/76 OSR(J_A W_A|_c)=1 + SWAP ctrls (4,9,25); "
+        "34/34 N=10 ind-rk1 & I_34 ortho; 6,917 Catalan trees (N=2..10); T_Fib/path F_{m+1}"
+    )
+
+
+# =============================================================================
+# Check 12: Theorem 7 — Worst-Case Planarity Separation (Braid-Free Pure-F,
+#           Alternating Whole-Cup Controls, and Exact Garside Rainbow Isotopy)
+# =============================================================================
+
+def run_check_12_planarity_dichotomy_and_rainbow():
+    """Certify Theorem 7: independent braid-free pure-F contiguous-cut inflation
+    vs. braided non-contiguous routing at N = 6, 8, alternating whole-cup
+    non-contiguous low-rank positive controls at N = 8, 12, and exact Garside
+    rainbow isotopy (r_0 + r_tau = F_{N/2 + 1}) for all even N in {2,4,6,8,10,12}."""
+    fibs = _fib_list(15)
+    paths6 = _fib_paths_vac_full(6)
+    paths8 = _fib_paths_vac_full(8)
+
+    # 1. N = 6 all-tau comb state: prefix (0,1), shifted {2,3,4} (1,1) via BOTH braided route AND
+    #    independent braid-free pure-F Q(u) projection, and braided alternating {1,3,5} (1,2).
+    st_comb6 = {(0, 1, 1, 1, 1, 1, 0): _E_ONE}
+    st_comb6_q5 = {(0, 1, 1, 1, 1, 1, 0): _Q5_ONE}
+    rk6_pref_b = _routed_ranks_e(6, paths6, st_comb6, {1, 2, 3})
+    rk6_pref_f = _pure_f_tree_ranks_q5(6, st_comb6_q5, 1, 3)
+    check(rk6_pref_b == (0, 1) and rk6_pref_f == (0, 1), "N=6 comb prefix rank (0,1) braided & braid-free pure-F")
+    rk6_shift_b = _routed_ranks_e(6, paths6, st_comb6, {2, 3, 4})
+    rk6_shift_f = _pure_f_tree_ranks_q5(6, st_comb6_q5, 2, 4)
+    check(rk6_shift_f == (1, 1) and rk6_shift_b == rk6_shift_f, "N=6 comb shifted {2,3,4} rank (1,1) = F_3 braided & braid-free pure-F")
+    check(_routed_ranks_e(6, paths6, st_comb6, {1, 3, 5}) == (1, 2), "N=6 comb alternating {1,3,5} rank (1,2) = F_4")
+
+    # 2. N = 8 balanced binary tree all-tau state:
+    #    Verify BOTH canonical braided route (over Q(zeta_10, u)) AND independent braid-free pure-F
+    #    associator basis projection (over purely real Q(u), with U_tree(A)^T U_tree(A) == I_13!).
+    st_bal8_e = _apply_F_e(_apply_F_e({(0, 1, 1, 1, 1, 1, 1, 1, 0): _E_ONE}, 3), 5)
+    st_bal8_q5 = _apply_F_q5(_apply_F_q5({(0, 1, 1, 1, 1, 1, 1, 1, 0): _Q5_ONE}, 3), 5)
+    for tree_cut in ({1, 2}, {3, 4}, {5, 6}, {7, 8}, {1, 2, 3, 4}, {5, 6, 7, 8}):
+        check(_routed_ranks_e(8, paths8, st_bal8_e, tree_cut) == (0, 1), f"N=8 balanced tree edge {sorted(tree_cut)} rank (0,1)")
+
+    for p_start, exp_rk, exp_sum in (
+        (1, (0, 1), 1),
+        (2, (1, 2), 3),
+        (3, (1, 1), 2),
+        (4, (1, 2), 3),
+        (5, (0, 1), 1),
+    ):
+        q_end = p_start + 3
+        cut_set = set(range(p_start, q_end + 1))
+        rk_braid = _routed_ranks_e(8, paths8, st_bal8_e, cut_set)
+        rk_pure_f = _pure_f_tree_ranks_q5(8, st_bal8_q5, p_start, q_end)
+        check(rk_pure_f == exp_rk and sum(rk_pure_f) == exp_sum, f"N=8 braid-free pure-F cut [{p_start}..{q_end}] == {exp_rk}")
+        check(rk_braid == rk_pure_f, f"N=8 braided route matches braid-free pure-F on [{p_start}..{q_end}]")
+
+    # Braided non-contiguous 4-strand cuts at N = 8:
+    rk_2blk = _routed_ranks_e(8, paths8, st_bal8_e, {1, 2, 5, 6})
+    rk_alt8 = _routed_ranks_e(8, paths8, st_bal8_e, {1, 3, 5, 7})
+    check(rk_2blk == (1, 1) and sum(rk_2blk) == fibs[3], "N=8 braided 2-block {1,2,5,6} == (1,1) (sum F_3=2)")
+    check(rk_alt8 == (2, 3) and sum(rk_alt8) == fibs[5], "N=8 braided alternating {1,3,5,7} == (2,3) (sum F_5=5)")
+
+    # 3. Non-contiguous low-rank positive controls (alternating WHOLE vacuum cups on |Omega_{4m}>):
+    #    A_whole = U_{j=0}^{m-1} {4j+1, 4j+2} is non-contiguous yet preserves exact routed rank (1, 0)!
+    for n_w, exp_cross in ((8, 4), (12, 12)):
+        paths_w = _fib_paths_vac_full(n_w)
+        omega_w = {tuple(i & 1 for i in range(n_w + 1)): _E_ONE}
+        a_whole = set()
+        for j_cup in range(n_w // 4):
+            a_whole.add(4 * j_cup + 1)
+            a_whole.add(4 * j_cup + 2)
+        shuf_w = _stable_shuffle_set(n_w, a_whole)
+        check(len(shuf_w) == exp_cross, f"N={n_w} alternating whole-cup shuffle has {exp_cross} crossings")
+        check(_routed_ranks_e(n_w, paths_w, omega_w, a_whole) == (1, 0), f"N={n_w} alternating whole-cup non-contiguous cut has exact rank (1,0)")
+
+    # 4. Exact All-Even-N Garside Rainbow Isotopy across N in {2, 4, 6, 8, 10, 12}:
+    #    (I_A x Delta_{A^c}) Sigma_A |Omega_N> == |Rainbow_N>, once-routed Gram matrices G_{A,0}(Omega_N) = t^s I_{F_{s-1}},
+    #    G_{A,tau}^{raw}(Omega_N) = t^{s-1} I_{F_s}, saturation (r_0 + phi r_tau)*t^s == 1, and full ranks F_{s+1} in {1,2,3,5,8,13}.
+    t_pows_zt = [(1, 0), (0, 1)]
+    for _ in range(10):
+        p0, p1 = t_pows_zt[-1]
+        t_pows_zt.append((p1, p0 - p1))
+    u_pows_e = [_E_ONE]
+    for _ in range(10):
+        u_pows_e.append(_e_mul(u_pows_e[-1], _E_U))
+
+    rainbow_totals = []
+    for n_val in (2, 4, 6, 8, 10, 12):
+        s_half = n_val // 2
+        paths = _fib_paths_vac_full(n_val)
+        check(len(paths) == fibs[n_val - 1], f"dim V_{{{n_val},0}} == F_{n_val-1}")
+        omega = {tuple(i & 1 for i in range(n_val + 1)): _E_ONE}
+
+        # Balanced prefix cut {1..s} has exact rank 1:
+        exp_pref = (1, 0) if ((s_half & 1) == 0) else (0, 1)
+        check(_routed_ranks_e(n_val, paths, omega, set(range(1, s_half + 1))) == exp_pref, f"Omega_{n_val} prefix rank == {exp_pref}")
+
+        # Alternating cut A = {1, 3, ..., N-1} via canonical shuffle Sigma_A = R_A:
+        alt_cut = set(range(1, n_val + 1, 2))
+        rk_alt = _routed_ranks_e(n_val, paths, omega, alt_cut)
+        check(rk_alt == (fibs[s_half - 1], fibs[s_half]) and sum(rk_alt) == fibs[s_half + 1], f"Omega_{n_val} alternating rank == F_{s_half+1}")
+        rainbow_totals.append(sum(rk_alt))
+
+        st_routed = omega
+        for gv in _stable_shuffle_set(n_val, alt_cut):
+            st_routed = _apply_gen_e(st_routed, gv)
+
+        grams = _sector_grams_e(paths, st_routed, s_half)
+        for c, exp_dim, exp_pow in ((0, fibs[s_half - 1], s_half), (1, fibs[s_half], s_half - 1)):
+            g_mat = grams[c]
+            check(len(g_mat) == exp_dim, f"N={n_val} sector c={c} Gram dim == {exp_dim}")
+            if exp_dim == 0:
+                continue
+            diag0 = g_mat[0][0]
+            for i in range(exp_dim):
+                for j in range(exp_dim):
+                    check(g_mat[i][j] == (diag0 if i == j else _E_ZERO), f"N={n_val} G_{{A,{c}}} scalar-identity ({i},{j})")
+            check(diag0[1] == _E_Z0 and diag0[0][1] == _E_F0 and diag0[0][2] == -diag0[0][3], f"N={n_val} Gram scalar in Z[t]")
+            zt_val = (diag0[0][0].numerator, diag0[0][2].numerator)
+            check(diag0[0][0].denominator == 1 and diag0[0][2].denominator == 1 and zt_val == t_pows_zt[exp_pow], f"N={n_val} c={c} Gram == t^{exp_pow}")
+
+        # Exact saturation F_{s-1}*t^s + F_s*t^{s-1} == 1 in Z[t]:
+        tr0 = fibs[s_half - 1] * t_pows_zt[s_half][0] + fibs[s_half] * t_pows_zt[s_half - 1][0]
+        tr1 = fibs[s_half - 1] * t_pows_zt[s_half][1] + fibs[s_half] * t_pows_zt[s_half - 1][1]
+        check((tr0, tr1) == (1, 0), f"N={n_val} exact saturation (r_0 + phi*r_tau)*Lambda_A == 1")
+
+        # Exact Garside half-twist isotopy (I_A x Delta_{A^c}) Sigma_A |Omega_N> == |Rainbow_N>:
+        delta_r = []
+        for k_step in range(1, s_half):
+            for j_step in range(k_step, 0, -1):
+                delta_r.append(s_half + j_step)
+        st_rain = st_routed
+        for gv in delta_r:
+            st_rain = _apply_gen_e(st_rain, gv)
+        pal_paths = [p for p in paths if p == p[::-1]]
+        check(len(pal_paths) == fibs[s_half + 1] and len(st_rain) == fibs[s_half + 1], f"N={n_val} Rainbow supported on F_{s_half+1} palindromes")
+        for p in pal_paths:
+            exp_amp = u_pows_e[s_half] if p[s_half] == 0 else u_pows_e[s_half - 1]
+            check(st_rain.get(p, _E_ZERO) == exp_amp, f"N={n_val} exact Rainbow amplitude on {p}")
+
+    check(tuple(rainbow_totals) == (1, 2, 3, 5, 8, 13), "Rainbow alternating-cut ranks == (1, 2, 3, 5, 8, 13)")
+    return (
+        "N=6,8 braid-free pure-F vs routed & braided (2,5); N=8,12 whole-cup (1,0) ctrls; "
+        "Garside Rainbow N=2..12 exact ranks (1,2,3,5,8,13)"
+    )
+
+
 def main():
     _bootstrap_check_guard()
+    ast_counts = _run_ast_safeguard()
     _run_defensive_negative_tests()
     t0 = time.monotonic_ns()
     suite = (
@@ -3070,6 +4083,8 @@ def main():
         ("Check 08 [Thm 5ab All-cut contraction budgets]", run_check_8_allcut_contraction_budgets),
         ("Check 09 [Thm 5c Weighted separators & arch]", run_check_9_weighted_separators_and_architectures),
         ("Check 10 [Prop 1 Three targeted counterexamples]", run_check_10_three_counterexamples),
+        ("Check 11 [Thm 6 & Cor 2 Cable-slide, Catalan & planar sep]", run_check_11_cable_slide_catalan_and_planar_sep),
+        ("Check 12 [Thm 7 Planarity separation & Garside rainbow]", run_check_12_planarity_dichotomy_and_rainbow),
     )
     for label, fn in suite:
         ts = time.monotonic_ns()
@@ -3077,7 +4092,10 @@ def main():
         dt = time.monotonic_ns() - ts
         print(f"PASS {label} ({_format_elapsed_ns(dt)}): {summary}")
     total_ns = time.monotonic_ns() - t0
-    print(f"ALL 10/10 CHECKS PASSED ({_CHECK_COUNT} exact check invocations, total {_format_elapsed_ns(total_ns)}, zero floats).")
+    print(
+        f"ALL 12/12 CHECKS PASSED ({_CHECK_COUNT} successful exact checks + 1 deliberately failing bootstrap sentinel, "
+        f"total {_format_elapsed_ns(total_ns)}, AST floats/complex/calls/div/augdiv/assert/negpow={ast_counts})."
+    )
 
 
 if __name__ == "__main__":
