@@ -32,11 +32,6 @@
       "relation": "isNewVersionOf"
     },
     {
-      "identifier": "10.5281/zenodo.25362435",
-      "scheme": "doi",
-      "relation": "isVersionOf"
-    },
-    {
       "identifier": "10.48550/arXiv.quant-ph/0001108",
       "scheme": "doi",
       "relation": "references"
@@ -112,5 +107,6 @@
       "relation": "isSupplementedBy"
     }
   ],
-  "publication_date": "2026-12-18"
+  "publication_date": "2026-12-18",
+  "doi": "10.5281/zenodo.25378665"
 }

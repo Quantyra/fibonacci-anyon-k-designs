@@ -7,7 +7,7 @@ authors:
     affiliation: Quantyra Inc.
     orcid: "https://orcid.org/0009-0002-9123-7435"
 version: "2.0.0"
-doi: "10.5281/zenodo.25362435"
+doi: "10.5281/zenodo.25378665"
 identifiers:
   - type: doi
     value: "10.5281/zenodo.25362435"
@@ -23,11 +23,12 @@ date-released: "2026-12-18"
 preferred-citation:
   type: unpublished
   title: "Constant-Gap Charge-Preserving Fibonacci Anyon k-Designs in Quadratic Sequential Length Without Projective-Density Imports: Unconditional Prefix-MPS and Planar Binary TTN, Conditional Multi-Wire Planar, and Non-Contiguous Braided-Routing Obstructions"
+  version: "2.0.0"
   authors:
     - family-names: Fredriksen
       given-names: Daniel
       affiliation: Quantyra Inc.
       orcid: "https://orcid.org/0009-0002-9123-7435"
   year: 2026
-  doi: "10.5281/zenodo.25362435"
+  doi: "10.5281/zenodo.25378665"
   notes: "Version 2.0.0 (superseding v1.0.0 DOI 10.5281/zenodo.25362436). Informal AI-assisted mathematical preprint with 100% zero-float executable pure-stdlib Python checks (with syntactic AST rejection guard); not Lean-formalized or peer-reviewed; ordinary BPP versus BQP remains strictly open."

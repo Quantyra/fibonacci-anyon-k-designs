@@ -1,6 +1,6 @@
 # Constant-Gap Charge-Preserving Fibonacci Anyon k-Designs in Quadratic Sequential Length Without Projective-Density Imports: Unconditional Prefix-MPS and Planar Binary TTN, Conditional Multi-Wire Planar, and Non-Contiguous Braided-Routing Obstructions
 
-**Author:** Daniel Fredriksen (Quantyra Inc., ORCID [0009-0002-9123-7435](https://orcid.org/0009-0002-9123-7435)) · **Version:** `2.0.0` (December 18, 2026) · [Manuscript](manuscript.pdf) (37 pages) · [LaTeX source](manuscript.tex) · [Prospective Lean plan](lean-certification-plan.md) · Concept DOI: [10.5281/zenodo.25362435](https://doi.org/10.5281/zenodo.25362435) (prior `v1.0.0` DOI: [10.5281/zenodo.25362436](https://doi.org/10.5281/zenodo.25362436))
+**Author:** Daniel Fredriksen (Quantyra Inc., ORCID [0009-0002-9123-7435](https://orcid.org/0009-0002-9123-7435)) · **Version:** `2.0.0` (December 18, 2026) · DOI: [10.5281/zenodo.25378665](https://doi.org/10.5281/zenodo.25378665) · [Manuscript](manuscript.pdf) (37 pages) · [LaTeX source](manuscript.tex) · [Prospective Lean plan](lean-certification-plan.md) · Concept DOI: [10.5281/zenodo.25362435](https://doi.org/10.5281/zenodo.25362435) (prior `v1.0.0` DOI: [10.5281/zenodo.25362436](https://doi.org/10.5281/zenodo.25362436))
 
 ## Version 2.0.0 Changes Relative to v1.0.0 (`10.5281/zenodo.25362436`)
 
@@ -54,7 +54,7 @@ $env:SOURCE_DATE_EPOCH="1797552000"; tectonic manuscript.tex
 
 ## Review Evidence
 
-Version `2.0.0` (frozen mathematical snapshot pending independent Three-Lens certification and Zenodo archival under concept DOI [10.5281/zenodo.25362435](https://doi.org/10.5281/zenodo.25362435); prior `v1.0.0` archived at [10.5281/zenodo.25362436](https://doi.org/10.5281/zenodo.25362436)).
+Version `2.0.0` archives Zenodo DOI [10.5281/zenodo.25378665](https://doi.org/10.5281/zenodo.25378665) (concept DOI [10.5281/zenodo.25362435](https://doi.org/10.5281/zenodo.25362435); superseding `v1.0.0` at [10.5281/zenodo.25362436](https://doi.org/10.5281/zenodo.25362436)) over certified mathematical snapshot `100aa1c9c4d1`. Path-redacted provider-native `v2.0.0` Three-Lens review reports and receipts are included in [`review.md`](review.md), [`review-evidence.json`](review-evidence.json), and [`reviews/`](reviews/).
 
 ## License
 
